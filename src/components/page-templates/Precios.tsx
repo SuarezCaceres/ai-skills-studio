@@ -67,7 +67,7 @@ export function Template() {
         <div className="mx-auto max-w-6xl px-5 py-14">
           <header className="mx-auto max-w-2xl text-center">
             <p className="m-0 text-xs font-semibold uppercase tracking-wider text-[#38bdf8]">Precios</p>
-            <h1 className="m-0 mt-3 text-4xl font-bold tracking-tight text-white">Un plan para cada etapa de tu equipo</h1>
+            <h2 className="m-0 mt-3 text-4xl font-bold tracking-tight text-white">Un plan para cada etapa de tu equipo</h2>
             <p className="mb-0 mt-4 text-base leading-relaxed text-slate-400">Empieza gratis y paga solo cuando lo necesites. Sin permanencia.</p>
           </header>
 
@@ -76,7 +76,7 @@ export function Template() {
             {(['mensual', 'anual'] as const).map((b) => (
               <label
                 key={b}
-                className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0ea5e9] ${
+                className={`flex h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors motion-reduce:transition-none has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-[#0ea5e9] ${
                   billing === b ? 'bg-[#0ea5e9] text-[#0a0d14]' : 'text-slate-300 hover:text-white'
                 }`}
               >
@@ -98,7 +98,7 @@ export function Template() {
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="m-0 text-lg font-semibold text-white">{plan.name}</h2>
+                    <h3 className="m-0 text-lg font-semibold text-white">{plan.name}</h3>
                     {plan.featured && (
                       <Badge tone="accent" variant="solid">
                         Recomendado
@@ -130,9 +130,9 @@ export function Template() {
           </ul>
 
           <section aria-labelledby="precios-faq" className="mx-auto mt-20 max-w-3xl">
-            <h2 id="precios-faq" className="m-0 mb-6 text-2xl font-bold tracking-tight text-white">
+            <h3 id="precios-faq" className="m-0 mb-6 text-2xl font-bold tracking-tight text-white">
               Preguntas frecuentes
-            </h2>
+            </h3>
             <Accordion items={FAQ} defaultOpen={['cambio']} />
             <p className="mb-0 mt-6 text-sm text-slate-400">
               ¿Te queda alguna duda?{' '}

@@ -108,7 +108,7 @@ export function Template() {
       </header>
 
       <main className="mx-auto max-w-6xl px-5 py-8">
-        <h1 className="m-0 text-3xl font-bold tracking-tight text-white">Objetos para casa</h1>
+        <h2 className="m-0 text-3xl font-bold tracking-tight text-white">Objetos para casa</h2>
         <p className="mb-0 mt-2 max-w-[60ch] text-sm leading-relaxed text-slate-400">
           Piezas hechas en pequeños talleres, pensadas para usarse a diario. Envío gratis desde 50 €.
         </p>
@@ -121,7 +121,7 @@ export function Template() {
                 type="button"
                 aria-pressed={category === c}
                 onClick={() => setCategory(c)}
-                className={`h-8 cursor-pointer rounded-full border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
+                className={`h-8 cursor-pointer rounded-full border px-3 text-xs font-medium transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0ea5e9] ${
                   category === c ? 'border-[#0ea5e9] bg-[#0ea5e9]/15 text-[#7dd3fc]' : 'border-slate-700 bg-transparent text-slate-300 hover:border-slate-500'
                 }`}
               >
@@ -154,7 +154,7 @@ export function Template() {
             <li key={p.name} className="[display:grid] min-w-0">
               <Card
                 title={p.name}
-                headingLevel={2}
+                headingLevel={3}
                 media={
                   <div className="relative">
                     <ProductArt shape={p.shape} />

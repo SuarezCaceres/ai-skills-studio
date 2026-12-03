@@ -117,14 +117,14 @@ export function Template() {
           <main>
             <div className="flex flex-col gap-6 px-5 py-6">
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <h1 className="m-0 text-2xl font-bold tracking-tight text-white">Resumen</h1>
+                <h2 className="m-0 text-2xl font-bold tracking-tight text-white">Resumen</h2>
                 <p className="m-0 text-xs text-slate-400">Actualizado hoy a las 9:40</p>
               </div>
 
               <section aria-label="Indicadores clave" className="[display:grid] grid-cols-1 gap-3 @md:grid-cols-2 @5xl:grid-cols-4">
                 {KPIS.map((k) => (
                   <article key={k.label} className="rounded-xl border border-slate-800 bg-[#121722] p-4">
-                    <h2 className="m-0 text-xs font-medium text-slate-400">{k.label}</h2>
+                    <h3 className="m-0 text-xs font-medium text-slate-400">{k.label}</h3>
                     <p className="mb-0 mt-2 text-2xl font-bold text-white">{k.value}</p>
                     <p className={`mb-0 mt-1 flex flex-wrap items-center gap-x-1 whitespace-nowrap text-xs ${k.up ? 'text-emerald-300' : 'text-sky-300'}`}>
                       {k.up ? <TrendingUp aria-hidden="true" className="h-3.5 w-3.5" /> : <TrendingDown aria-hidden="true" className="h-3.5 w-3.5" />}
@@ -135,16 +135,16 @@ export function Template() {
               </section>
 
               <section aria-labelledby="panel-ingresos" className="rounded-xl border border-slate-800 bg-[#121722] p-5">
-                <h2 id="panel-ingresos" className="m-0 mb-4 text-base font-semibold text-white">
+                <h3 id="panel-ingresos" className="m-0 mb-4 text-base font-semibold text-white">
                   Ingresos de 2026
-                </h2>
+                </h3>
                 <BarChart />
               </section>
 
               <section aria-labelledby="panel-actividad" className="rounded-xl border border-slate-800 bg-[#121722]">
-                <h2 id="panel-actividad" className="m-0 px-5 pt-5 text-base font-semibold text-white">
+                <h3 id="panel-actividad" className="m-0 px-5 pt-5 text-base font-semibold text-white">
                   Actividad reciente
-                </h2>
+                </h3>
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full border-collapse text-left text-sm">
                     <thead>
