@@ -562,12 +562,12 @@ function skillFromSnapshot(data: Record<string, unknown>, createdAt: string): Ca
   const [owner, repoName] = repo.split('/');
   const skillPath = cleanText(data.skillPath, 300);
   const commitSha = cleanText(data.commitSha, 40);
-  const login = cleanText(data.authorLogin, 39);
   if (!owner || !repoName || repo.split('/').length !== 2) return null;
-  if (!OWNER_RE.test(owner) || !REPO_RE.test(repoName) || !OWNER_RE.test(login)) return null;
+  if (!OWNER_RE.test(owner) || !REPO_RE.test(repoName)) return null;
   if (skillPath && !isSafePath(skillPath)) return null;
   if (!/^[0-9a-f]{40}$/.test(commitSha)) return null;
-  const avatar = typeof data.authorAvatar === 'string' ? data.authorAvatar : undefined;
+  // La autoría sale del dueño del repo (parte del id), nunca de lo que declare el marcador.
+  const login = owner;
   const license = cleanText(data.license, 60);
   return {
     id: buildSkillId(owner, repoName, skillPath),
@@ -575,7 +575,6 @@ function skillFromSnapshot(data: Record<string, unknown>, createdAt: string): Ca
     description: cleanText(data.description, 600),
     author: {
       login,
-      avatarUrl: avatar && avatar.startsWith('https://avatars.githubusercontent.com/') ? avatar.slice(0, 300) : undefined,
       profileUrl: `https://github.com/${login}`,
     },
     // Provisional: `listAnchors` lo sustituye por el autor real del Issue.
@@ -902,17 +901,29 @@ export function createGithubCatalogService(options: CatalogServiceOptions): Gith
     const issues = await listIssues(['skill'], 'open');
     const seen = new Set<string>();
     const anchors: Anchor[] = [];
-    // El más antiguo gana si hay duplicados: se recorre de más viejo a más nuevo.
+    // Con duplicados gana el Issue de quien es dueño del repo fijado; si ninguno lo es, el más
+    // antiguo. Se recorre de más viejo a más nuevo y solo una autoría del dueño desplaza al elegido.
+    const chosen = new Map<string, { anchor: Anchor; byOwner: boolean; order: number }>();
+    const order = new Map(issues.map((issue, i) => [issue, i]));
     for (const issue of [...issues].reverse()) {
       const marker = readMarker(issue.body);
       if (!marker || marker.kind !== 'skill') continue;
       const snapshot = skillFromSnapshot(marker.data, issue.created_at);
-      if (!snapshot || seen.has(snapshot.id.toLowerCase())) continue;
-      seen.add(snapshot.id.toLowerCase());
+      if (!snapshot) continue;
+      const key = snapshot.id.toLowerCase();
+      const owner = snapshot.repo.split('/')[0].toLowerCase();
+      const byOwner = issue.user?.login?.toLowerCase() === owner;
+      const current = chosen.get(key);
+      if (current && (current.byOwner || !byOwner)) continue;
       // Se usa el autor del Issue (verificado por GitHub), no lo que declare el marcador.
-      anchors.push({ issue, skill: { ...snapshot, uploadedBy: toAuthor(issue.user) } });
+      const author = byOwner ? { ...snapshot.author, avatarUrl: toAuthor(issue.user).avatarUrl } : snapshot.author;
+      chosen.set(key, {
+        anchor: { issue, skill: { ...snapshot, author, uploadedBy: toAuthor(issue.user) } },
+        byOwner,
+        order: order.get(issue) ?? 0,
+      });
     }
-    const result = anchors.reverse();
+    const result = [...chosen.values()].sort((a, b) => a.order - b.order).map((c) => c.anchor);
 
     const now = Date.now();
     for (const [key, { anchor, until }] of recentAnchors) {
@@ -990,8 +1001,12 @@ export function createGithubCatalogService(options: CatalogServiceOptions): Gith
       );
       return { ...built, uploadedBy: snap.uploadedBy };
     } catch (err) {
-      // Repo borrado o hecho privado: se muestra la instantánea guardada.
-      if (err instanceof CatalogError && ['not_found', 'private_repo', 'no_skill_md'].includes(err.code)) return snap;
+      // Repo borrado, privado o sin SKILL.md: se muestra la instantánea guardada. Sin
+      // contenido que auditar, se marca como no verificada y con scripts por precaución, para que
+      // no parezca revisada ni limpia (el marcador no es de fiar).
+      if (err instanceof CatalogError && ['not_found', 'private_repo', 'no_skill_md'].includes(err.code)) {
+        return { ...snap, hasScripts: true, unverified: true };
+      }
       throw err;
     }
   }

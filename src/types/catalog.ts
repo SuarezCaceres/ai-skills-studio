@@ -57,6 +57,11 @@ export interface CatalogSkill {
   markdown: string;
   files: CatalogSkillFile[];
   registeredAt: string;
+  /**
+   * `true` cuando solo hay una instantánea guardada en el Issue ancla (el repo o su SKILL.md ya
+   * no se pueden leer): no hay contenido que auditar y no debe presentarse como revisada.
+   */
+  unverified?: boolean;
 }
 
 /** Resultado de uso: "esta skill funcionó con el modelo X". */
