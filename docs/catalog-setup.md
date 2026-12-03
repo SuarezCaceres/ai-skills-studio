@@ -84,6 +84,10 @@ Notas: solo reacciona a `opened` (no a ediciones) y nunca interpola el contenido
 4. Copia el **Client ID** (público) y genera un **Client secret** (privado: solo irá a Vercel).
 5. Permisos: la app pide el alcance `public_repo`, necesario para crear Issues y reacciones en un repo público. Es un alcance amplio (escritura en los repos públicos de quien entra); está documentado para que los usuarios lo sepan. Pueden revocarlo en *GitHub → Settings → Applications*.
 
+### Pendiente manual: OAuth App separada para `localhost:5173`
+
+Hoy una sola OAuth App sirve a producción y a `http://localhost:5173/`; si su client secret se filtra o un origen local se compromete, ambos entornos quedan expuestos. Recomendación (paso manual en GitHub/Vercel, no automatizable desde el repo): crear una **segunda OAuth App** solo para desarrollo con callback `http://localhost:5173/`, usar su Client ID en la configuración local de Vite (`VITE_GITHUB_CLIENT_ID`) y apuntar `VITE_GITHUB_OAUTH_URL` a una función de desarrollo con su propio `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`. Después, quitar `http://localhost:5173` de `ALLOWED_ORIGINS` en Production y su Redirect URI de la OAuth App de producción.
+
 ## 3. Proyecto de Vercel (frontend + funciones `api/github-oauth.ts` y `api/skills-sh.ts`)
 
 1. En Vercel: conecta este repositorio (`vercel.json` configura `framework: "vite"`, `buildCommand: "npm run build"`, `outputDirectory: "dist"` y cabeceras HTTP de seguridad).
@@ -102,7 +106,7 @@ Notas: solo reacciona a `opened` (no a ediciones) y nunca interpola el contenido
 4. Prueba rápida (debe responder `403 origin_not_allowed` sin cabecera `Origin`, lo que confirma que el CORS cierra el paso):
    `curl -i -X POST https://codice-oauth.vercel.app/api/github-oauth`
 
-La función OAuth solo acepta `POST`/`OPTIONS` desde los orígenes permitidos, valida `code`, `redirect_uri` (debe pertenecer a un origen permitido) y `code_verifier`, y responde únicamente `access_token`, `token_type` y `scope`.
+La función OAuth solo acepta `POST`/`OPTIONS` desde los orígenes permitidos, exige `code_verifier` (PKCE obligatorio), valida `code` y exige que el origen del `redirect_uri` coincida con la cabecera `Origin` de la petición (que a su vez debe estar en `ALLOWED_ORIGINS`), y responde únicamente `access_token`, `token_type` y `scope`.
 
 ## 4. Variables del frontend (públicas)
 
