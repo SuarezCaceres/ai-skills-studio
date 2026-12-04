@@ -11,6 +11,18 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-04 · Claude Code (`Orquestador General`) · `chore/integracion-seguridad-y-007`
+- **Hecho:** con 5 agentes en worktrees disjuntos, integrados en una sola rama:
+  - **Seguridad, build y dev (`fix/security-build-dev`):** el plugin `strip-kit-html` quita ~110 HTML de laboratorio de `dist/assets/`; el middleware de desarrollo valida la ruta (403 ante `..`, `%2e%2e`, `%2f`, nulos); se retira `server.host: true`; cabecera `Content-Security-Policy: frame-ancestors 'none'` en `vercel.json` y en los servidores de Vite.
+  - **Seguridad, OAuth y datos locales (`fix/security-auth-gdpr`):** `code_verifier` PKCE obligatorio y `redirect_uri` atado al `Origin` en `api/github-oauth.ts`; el borrado GDPR barre todas las claves de la app y es accesible sin sesión (botón «Borrar mis datos locales» en el pie, con confirmación); `ErrorBoundary` en `main.tsx`.
+  - **Seguridad, catálogo (`fix/security-catalog-data`):** la autoría sale del dueño del repositorio; una skill sin `SKILL.md` se muestra «sin verificar» (antes parecía limpia); en el *anchor squatting* gana el Issue del dueño real. La importación JSON ya no tenía hueco explotable (se añadieron pruebas que lo fijan).
+  - **Cierres de la 007 (`fix/007-cierres-menores`):** pruebas de «Reintentar» tras un error de carga y de movimiento reducido, plantillas sin `h1` dentro de la modal, y `test-effects-page` / `test-pages-page` en `docs/rules/testing.md` (autorizado).
+  - **Estabilidad (`chore/estabilidad-pruebas`):** `scripts/lib/free-port.mjs` (`getFreePort()`) en 14 suites y capturadores; esperas deterministas en el Datepicker y en la entrada a Códice de `test-lessons.mjs` (la causa era un clic perdido tras `waitForTimeout(300)`).
+  - **Integración:** las 3 suites de seguridad nuevas se registran en `check.sh`; `test-lessons` y `test-lessons-share` distinguen «Borrar» del botón nuevo «Borrar mis datos locales» sin quitar comprobaciones.
+- **Verificación:** `./scripts/check.sh` completo en **exit 0**. Chunk inicial 325,0 kB.
+- **Pendiente:** pasos manuales de la tarea de seguridad en `TASKS.md` (OAuth App de `localhost`, `ALLOWED_ORIGINS` en Vercel, `curl -I` tras el despliegue). El `ErrorBoundary` y el botón del pie no tienen prueba E2E.
+- **Problemas:** ninguno abierto.
+
 ## 2026-11-27 · Claude Code · `chore/cierre-007-paginas`
 - **Hecho:** el humano fusionó el PR #36 (`c81335f`), que integra la 006, `feat/hero-forge` y la 007; GitHub marcó el #35 como fusionado al ir incluido. La 006 y la 007 pasan a `hecho` en `features.json` y salen de «En curso» en `TASKS.md`. Se borran los worktrees y ramas de la 007 y de la integración.
 - **Pendiente:** `npm install` en la carpeta principal (llega `motion`). Decidir qué hacer con las ramas y worktrees de otras sesiones (`feat/hero-forge`, `feat/orbital-ai-agents`, `feat/006-efectos-estilos-animaciones`) y con los cambios sin commitear de la carpeta principal (`InformativeLandingSection.tsx`, `AiAgents3DStrip.tsx`, `aiAgents3D.css`, `src/assets/ai-icons/`).

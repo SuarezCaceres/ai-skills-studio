@@ -9,16 +9,17 @@
 
 ## Pendiente
 - [ ] **🔴 PRIORIDAD ALTA · Remediar auditoría de seguridad (`security-audit`, run-1, perfil `quick`):** 8 hallazgos `needs_validation` verificados en código + 2 brechas diferidas. Reporte: `reporte-auditoria-seguridad.md` (artefacto de la conversación) y `scratch/security-audit/ai-skills-studio/run-1/` (`REPORT.md`, `NEEDS-VALIDATION.md`, `findings.json`). Abrir rama `fix/security-hardening` vía `spec-plan-code`; varias correcciones tocan zonas blindadas (requieren autorización) · humano + agente
-  - [ ] Excluir de `dist/assets/` los HTML generadores/lab sin CSP (`make-posters.html`, `make-fallbacks.html`, `make-still.html`, etc.) — brecha diferida prioritaria · `vite.config.ts` (zona blindada)
-  - [ ] Path traversal en middleware dev `/assets/*` + `server.host: true` · `vite.config.ts` (zona blindada)
-  - [ ] Atribución `authorLogin` no verificada + fallback `no_skill_md` que evade `AuditBadge` · `githubCatalogService.ts`
-  - [ ] *Anchor squatting* (Issue más antiguo gana) · `githubCatalogService.ts` / `SkillDetailPage.tsx`
-  - [ ] `code_verifier` PKCE obligatorio + atar `redirect_uri` al `Origin` + OAuth App separada para `localhost:5173` · `api/github-oauth.ts` (zona blindada) + Vercel
-  - [ ] Cabeceras anti-framing en Pages (verificar cabeceras reales; `frame-ancestors` no aplica en `<meta>`) · `index.html` (zona blindada) / hosting
-  - [ ] Borrado GDPR incompleto e inaccesible sin sesión · `securityHardening.ts` (zona blindada) / `App.tsx` / `NavbarActiveSkill.tsx`
-  - [ ] Importación JSON de clases sobrescribe clases propias · `lessonsStore.ts`
-  - [ ] Crash persistente por carpetas `constructor/` etc. + falta Error Boundary · `UnifiedProjectStudio.tsx:346` (ya retirado en `004`), `App.tsx`/`main.tsx`
+  - [x] Excluir de `dist/assets/` los HTML generadores/lab sin CSP (`make-posters.html`, `make-fallbacks.html`, `make-still.html`, etc.) — brecha diferida prioritaria · `vite.config.ts` (zona blindada)
+  - [x] Path traversal en middleware dev `/assets/*` + `server.host: true` · `vite.config.ts` (zona blindada)
+  - [x] Atribución `authorLogin` no verificada + fallback `no_skill_md` que evade `AuditBadge` · `githubCatalogService.ts`
+  - [x] *Anchor squatting* (Issue más antiguo gana) · `githubCatalogService.ts` / `SkillDetailPage.tsx`
+  - [x] `code_verifier` PKCE obligatorio + atar `redirect_uri` al `Origin` + OAuth App separada para `localhost:5173` · `api/github-oauth.ts` (zona blindada) + Vercel
+  - [x] Cabeceras anti-framing en Pages (verificar cabeceras reales; `frame-ancestors` no aplica en `<meta>`) · `index.html` (zona blindada) / hosting
+  - [x] Borrado GDPR incompleto e inaccesible sin sesión · `securityHardening.ts` (zona blindada) / `App.tsx` / `NavbarActiveSkill.tsx`
+  - [x] Importación JSON de clases sobrescribe clases propias · `lessonsStore.ts`
+  - [x] Crash persistente por carpetas `constructor/` etc. + falta Error Boundary · `UnifiedProjectStudio.tsx:346` (ya retirado en `004`), `App.tsx`/`main.tsx`
   - [ ] Verificar en producción (solo lectura): `ALLOWED_ORIGINS` en Vercel, cabeceras HTTP de Pages y `codice-labeler.yml` · humano
+  - [ ] **Pasos manuales tras fusionar la remediación (PR de integración de seguridad):** (1) crear en GitHub una OAuth App solo para `http://localhost:5173/` y quitar ese origen y su Redirect URI de la de producción; (2) revisar `ALLOWED_ORIGINS` en Vercel: ahora el `redirect_uri` debe coincidir con el `Origin` de cada acceso; (3) tras el despliegue, `curl -I` a producción y comprobar `content-security-policy: frame-ancestors 'none'`; (4) decidir si se documenta o se abre tarea por el hueco residual de `importLessons` (un JSON ajeno que declare tu login y una fecha más nueva puede actualizar tu clase) · humano
   - [ ] Auditoría incremental de `feat/003-directorio-skills-sh` (`api/skills-sh.ts`, `skillsShService.ts`, `sync-skills-sh.yml`) · agente
 - [ ] **Siguiente funcionalidad prioritaria (`001`):** Ejecutar la skill `spec-plan-code` para `001-equipos-y-miembros` (tomando como base las decisiones de `docs/plans/PLAN_EQUIPOS.md`, Fase 5) · agente + humano
 - [ ] **Verificar alcance OAuth para equipos:** Comprobar con cuenta real de GitHub si el scope `public_repo` alcanza para invitar colaboradores, dar rol `admin` y aceptar invitaciones por API antes de cerrar el plan de `001-equipos-y-miembros` · humano + agente
