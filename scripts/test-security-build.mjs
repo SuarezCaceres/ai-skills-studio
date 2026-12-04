@@ -1,5 +1,5 @@
 // Pruebas de endurecimiento del build y del servidor de desarrollo.
-// Uso: node scripts/test-security-build.mjs   (usa el puerto 5221; sin red externa)
+// Uso: node scripts/test-security-build.mjs   (puerto libre dinámico; sin red externa)
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,9 +7,10 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import http from 'node:http';
 import { resolveConfig } from 'vite';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5221;
+const PORT = await getFreePort();
 const tmp = mkdtempSync(join(tmpdir(), 'codice-sec-build-'));
 const OUT = join(tmp, 'dist');
 let failed = 0;
