@@ -1,7 +1,7 @@
 /**
  * Prueba E2E de la sección «Guía vs. sin guía» de la portada (spec 005, criterios C1–C7 y ampliación C8–C12).
  *
- * Compila la app en un directorio temporal, la sirve con `vite preview` (puerto 5196) y la recorre con
+ * Compila la app en un directorio temporal, la sirve con `vite preview` (puerto libre dinámico) y la recorre con
  * Chromium en los 4 anchos obligatorios (1440, 1024, 768 y 390). Toda la red externa está interceptada:
  * GitHub y avatares los simula `scripts/lib/github-fixture.mjs`, las fuentes de Google se contestan vacías
  * y cualquier otro origen se aborta y se registra como fuga. Nunca se toca `api.github.com` real.
@@ -21,10 +21,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL, installFakeGithub } from './lib/github-fixture.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const PORT = 5196;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-guide-showcase-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'guide-showcase');
 const HOTSPOTS_FILE = resolve(ROOT, 'src', 'data', 'guideShowcaseHotspots.ts');

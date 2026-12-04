@@ -30,10 +30,11 @@ import {
   TEAM_LOGIN,
   installFakeGithub,
 } from './lib/github-fixture.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const PORT = 5187;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-catalog-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'catalog');
 

@@ -20,10 +20,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL } from './lib/github-fixture.mjs';
 import { enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const PORT = 5185;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-interfaces-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'audit');
 

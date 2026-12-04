@@ -12,10 +12,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GUIDE_FIXED_NOW, installGuideShowcaseGithub } from './lib/guide-showcase-fixture.mjs';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL } from './lib/github-fixture.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = resolve(ROOT, 'src', 'assets', 'ecosystem');
-const PORT = 5196;
+const PORT = await getFreePort();
 const WIDTH = 1280;
 const HEIGHT = 800;
 const MAX_BYTES = 75 * 1024;

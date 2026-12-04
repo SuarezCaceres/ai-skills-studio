@@ -22,9 +22,10 @@ import {
   TEST_OAUTH_URL,
   installFakeGithub,
 } from './lib/github-fixture.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5189;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-components-assign-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'components');
 
