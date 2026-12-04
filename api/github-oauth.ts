@@ -8,11 +8,12 @@
  *   ALLOWED_ORIGINS        orígenes del sitio separados por comas, sin barra final.
  *                          Ej.: https://suarezcaceres.github.io,http://localhost:5173
  *
- * Contrato:  POST  { code, redirect_uri, code_verifier? }
+ * Contrato:  POST  { code, redirect_uri, code_verifier }   (code_verifier PKCE obligatorio)
  *            200   { access_token, token_type, scope }   (sin nada más)
  *            4xx/5xx { error }  (mensajes genéricos; nunca se registran secretos)
  *
  * CORS: solo responde a los orígenes de ALLOWED_ORIGINS.
+ * El origen del `redirect_uri` debe coincidir con el `Origin` de la petición.
  */
 
 declare const process: { env: Record<string, string | undefined> };
@@ -96,14 +97,15 @@ export async function POST(request: Request): Promise<Response> {
     return json(400, { error: 'invalid_redirect_uri' }, cors);
   }
   try {
-    // El redirect_uri debe pertenecer al propio sitio autorizado.
-    if (!allowedOrigins().includes(new URL(redirectUri).origin)) {
+    // El redirect_uri debe estar atado al Origin de la petición (y, por tanto, a la lista permitida).
+    if (new URL(redirectUri).origin !== origin) {
       return json(400, { error: 'invalid_redirect_uri' }, cors);
     }
   } catch {
     return json(400, { error: 'invalid_redirect_uri' }, cors);
   }
-  if (codeVerifier !== undefined && (typeof codeVerifier !== 'string' || !/^[A-Za-z0-9._~-]{43,128}$/.test(codeVerifier))) {
+  // PKCE obligatorio: sin verificador un código interceptado sería canjeable.
+  if (typeof codeVerifier !== 'string' || !/^[A-Za-z0-9._~-]{43,128}$/.test(codeVerifier)) {
     return json(400, { error: 'invalid_code_verifier' }, cors);
   }
 
@@ -112,8 +114,8 @@ export async function POST(request: Request): Promise<Response> {
     client_secret: clientSecret,
     code,
     redirect_uri: redirectUri,
+    code_verifier: codeVerifier,
   });
-  if (typeof codeVerifier === 'string') form.set('code_verifier', codeVerifier);
 
   let upstream: Response;
   try {

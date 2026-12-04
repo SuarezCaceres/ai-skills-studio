@@ -195,24 +195,39 @@ export function isValidSkillDocumentArray(
   });
 }
 
+/** Prefijos de claves de almacenamiento de la app (versionadas o no). */
+const APP_STORAGE_PREFIXES = [
+  'ai_skills_studio_', // clases, asignaciones, caché skills.sh, copias de trabajo, cuentas heredadas
+  'ai_orange_',
+  'ai_studio_',
+  'codice-', // caché del catálogo (`codice-catalog:v1:`) y estado OAuth pendiente
+] as const;
+
+function removeAppKeys(storage: Storage): void {
+  const keys: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const k = storage.key(i);
+    if (k && APP_STORAGE_PREFIXES.some((p) => k.startsWith(p))) keys.push(k);
+  }
+  keys.forEach((k) => storage.removeItem(k));
+}
+
 /**
- * Cumplimiento GDPR / CCPA: Elimina de forma completa e irreversible todos los datos personales,
- * cuentas locales, sesiones activas, reseñas de voz y contadores de autenticación.
+ * Cumplimiento GDPR / CCPA: elimina de forma completa e irreversible todo lo que la app guarda en el
+ * navegador (cualquier clave con los prefijos de la app en localStorage y sessionStorage: cuentas
+ * heredadas, sesiones, reseñas, clases, asignaciones, cachés del catálogo y de skills.sh, copias de
+ * trabajo, snapshots y estado OAuth pendiente). Funciona sin sesión iniciada.
  */
 export function eraseAllPersonalData(): void {
-  try {
-    localStorage.removeItem(USERS_STORAGE_KEY);
-    localStorage.removeItem(SESSION_STORAGE_KEY);
-    localStorage.removeItem('ai_skills_studio_session_v1');
-    localStorage.removeItem(FEEDBACK_STORAGE_KEY);
-  } catch {
-    // Ignorar si localStorage está bloqueado
-  }
-  try {
-    sessionStorage.removeItem(RATE_LIMIT_STORAGE_KEY);
-    sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    sessionStorage.removeItem('ai_skills_studio_session_v1');
-  } catch {
-    // Ignorar si sessionStorage está bloqueado
+  for (const getStorage of [() => localStorage, () => sessionStorage]) {
+    try {
+      const storage = getStorage();
+      [USERS_STORAGE_KEY, SESSION_STORAGE_KEY, FEEDBACK_STORAGE_KEY, RATE_LIMIT_STORAGE_KEY].forEach((k) =>
+        storage.removeItem(k)
+      );
+      removeAppKeys(storage);
+    } catch {
+      // Ignorar si el almacenamiento está bloqueado
+    }
   }
 }

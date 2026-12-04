@@ -151,6 +151,13 @@ export function App() {
   };
 
   const handleErasePersonalData = () => {
+    if (
+      !window.confirm(
+        'Se borrarán de forma irreversible todos los datos locales de Códice Studio en este navegador (clases, asignaciones, cachés y copias de trabajo) y se cerrará la sesión. ¿Continuar?'
+      )
+    ) {
+      return;
+    }
     signOutGithub();
     eraseAllPersonalData();
     try {
@@ -468,6 +475,14 @@ export function App() {
               <div className="footer__legal">
                 <span>&copy; 2026 Códice Studio. Ejecución local en cliente.</span>
                 <div className="socials" />
+                <button
+                  type="button"
+                  className="footer__erase"
+                  onClick={handleErasePersonalData}
+                  style={{ background: 'none', border: 0, padding: 0, color: 'inherit', textDecoration: 'underline', cursor: 'pointer', font: 'inherit' }}
+                >
+                  Borrar mis datos locales
+                </button>
                 <span>
                   Los nombres de productos y logotipos son marcas registradas de sus
                   respectivos propietarios.
@@ -649,6 +664,14 @@ export function App() {
               </span>
             </div>
             <div className="flex items-center gap-3 text-[11px]">
+              <button
+                type="button"
+                onClick={handleErasePersonalData}
+                className="underline hover:text-white cursor-pointer"
+              >
+                Borrar mis datos locales
+              </button>
+              <span>|</span>
               <span>
                 Sesión:{' '}
                 <strong
