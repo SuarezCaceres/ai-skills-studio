@@ -8,6 +8,7 @@ import { handleSkillsShRequest } from './api/skills-sh';
 const securityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
+  'Content-Security-Policy': "frame-ancestors 'none'",
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), geolocation=(), payment=()',
 };
@@ -95,8 +96,24 @@ function preservePublicKitAssets(): Plugin[] {
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
           if (req.url && req.url.startsWith('/assets/')) {
-            const cleanUrl = req.url.split('?')[0];
-            const filePath = path.join(__dirname, 'public', cleanUrl);
+            let cleanUrl = req.url.split('?')[0].split('#')[0];
+            try {
+              cleanUrl = decodeURIComponent(cleanUrl);
+            } catch {
+              res.statusCode = 400;
+              return res.end();
+            }
+            const assetsRoot = path.resolve(__dirname, 'public', 'assets');
+            const filePath = path.resolve(__dirname, 'public', '.' + cleanUrl);
+            // Anti path traversal: `..`, rutas codificadas, barras invertidas y bytes nulos quedan fuera.
+            if (
+              cleanUrl.includes('\0') ||
+              cleanUrl.includes(String.fromCharCode(92)) ||
+              !filePath.startsWith(assetsRoot + path.sep)
+            ) {
+              res.statusCode = 403;
+              return res.end();
+            }
             if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
               const ext = path.extname(filePath);
               const mimeTypes: Record<string, string> = {
@@ -116,6 +133,35 @@ function preservePublicKitAssets(): Plugin[] {
       },
     },
   ];
+}
+
+/**
+ * Los HTML de laboratorio y generadores de `public/assets/` (`make-*.html`, demos, `_lab`)
+ * no llevan CSP y no los usa la app: se eliminan de `dist/assets/` tras copiar `public/`.
+ */
+function stripKitHtml(): Plugin {
+  let outDir = '';
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.html?$/i.test(entry.name)) fs.rmSync(full);
+    }
+  };
+  return {
+    name: 'strip-kit-html',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle: {
+      order: 'post',
+      handler() {
+        const dir = path.join(outDir, 'assets');
+        if (fs.existsSync(dir)) walk(dir);
+      },
+    },
+  };
 }
 
 function skillsShDevProxy(): Plugin {
@@ -174,10 +220,9 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
   base: './',
-  plugins: [...preservePublicKitAssets(), skillsShDevProxy(), cspConnectSrc(env.VITE_GITHUB_OAUTH_URL ?? ''), react(), tailwindcss()],
+  plugins: [...preservePublicKitAssets(), stripKitHtml(), skillsShDevProxy(), cspConnectSrc(env.VITE_GITHUB_OAUTH_URL ?? ''), react(), tailwindcss()],
   server: {
     port: 5173,
-    host: true,
     headers: securityHeaders,
   },
   optimizeDeps: {
