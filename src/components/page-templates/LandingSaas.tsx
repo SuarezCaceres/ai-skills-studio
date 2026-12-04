@@ -103,9 +103,9 @@ export function Template() {
           <section className="mx-auto [display:grid] max-w-6xl items-center gap-10 px-5 py-14 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] @4xl:py-20">
             <div className="flex min-w-0 flex-col items-start gap-5">
               <p className="m-0 rounded-full border border-slate-700 px-3 py-1 text-xs text-slate-300">Nuevo: borradores por rama</p>
-              <h1 className="m-0 text-4xl font-bold leading-tight tracking-tight text-white @3xl:text-5xl">
+              <h2 className="m-0 text-4xl font-bold leading-tight tracking-tight text-white @3xl:text-5xl">
                 La documentación de tu equipo, al día con cada cambio.
-              </h1>
+              </h2>
               <p className="m-0 max-w-[52ch] text-base leading-relaxed text-slate-400">
                 Trazo reúne especificaciones, decisiones y revisiones en un solo sitio y las mantiene sincronizadas con tu
                 repositorio. Menos «¿cuál es la versión buena?», más tiempo para construir.
@@ -124,9 +124,9 @@ export function Template() {
           </section>
 
           <section aria-labelledby="landing-logos" className="border-y border-slate-800/80 bg-[#0d111a] px-5 py-8">
-            <h2 id="landing-logos" className="m-0 text-center text-xs font-medium uppercase tracking-wider text-slate-400">
+            <h3 id="landing-logos" className="m-0 text-center text-xs font-medium uppercase tracking-wider text-slate-400">
               Equipos que ya escriben con Trazo
-            </h2>
+            </h3>
             <ul className="mx-auto mb-0 mt-5 flex max-w-5xl list-none flex-wrap items-center justify-center gap-x-10 gap-y-4 p-0">
               {LOGOS.map((logo, i) => (
                 <li key={logo} className="flex items-center gap-2 text-lg font-semibold tracking-tight text-slate-400">
@@ -140,9 +140,9 @@ export function Template() {
           </section>
 
           <section aria-labelledby="landing-features" className="mx-auto max-w-6xl px-5 py-16">
-            <h2 id="landing-features" className="m-0 max-w-[30ch] text-3xl font-bold tracking-tight text-white">
+            <h3 id="landing-features" className="m-0 max-w-[30ch] text-3xl font-bold tracking-tight text-white">
               Todo lo que tu equipo sabe, en un lugar que no se queda viejo
-            </h2>
+            </h3>
             <div className="mt-8 [display:grid] gap-4 @3xl:grid-cols-3">
               {FEATURES.map(({ icon: Icon, title, text }) => (
                 <Card
@@ -163,9 +163,9 @@ export function Template() {
           </section>
 
           <section aria-labelledby="landing-quote" className="mx-auto max-w-4xl px-5 pb-16">
-            <h2 id="landing-quote" className="sr-only">
+            <h3 id="landing-quote" className="sr-only">
               Lo que dicen nuestros clientes
-            </h2>
+            </h3>
             <figure className="m-0 rounded-2xl border border-slate-800 bg-[#121722] p-6 @3xl:p-8">
               <blockquote className="m-0 text-lg leading-relaxed text-slate-100 @3xl:text-xl">
                 «Antes cada incorporación nos costaba dos semanas de preguntas. Con Trazo, la gente nueva lee las decisiones
