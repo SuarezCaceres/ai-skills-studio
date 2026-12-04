@@ -24,9 +24,10 @@ import {
   TEST_OAUTH_URL,
   installFakeGithub,
 } from './lib/github-fixture.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5190;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-lessons-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'lessons');
 
@@ -69,18 +70,17 @@ const BODY = [
 
 /** Pasa de la portada a un módulo del estudio con clics (no recarga: conserva la sesión). */
 async function clickToModule(page, label) {
+  // Esperas por estado, no por tiempo: el pie (portada) y la navegación de módulos se montan de forma diferida.
+  await page.locator('footer a', { hasText: 'Skills del equipo' }).first().waitFor({ state: 'attached', timeout: 30000 });
   await enterApp(page);
-  await page.waitForTimeout(300);
-  await page.evaluate((text) => {
-    const links = [...document.querySelectorAll('nav[aria-label="Módulos del estudio"] a')];
-    links.find((a) => a.textContent.trim().startsWith(text))?.click();
-  }, label);
+  const moduleLink = page.locator('nav[aria-label="Módulos del estudio"] a').filter({ hasText: new RegExp(String.raw`^\s*${label}`) }).first();
+  await moduleLink.waitFor({ state: 'visible', timeout: 30000 });
+  await moduleLink.click();
 }
 
 /** Carga la app desde cero (la sesión en memoria se pierde, como al recargar la pestaña). */
 async function openCodice(page, origin) {
   await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(300);
   await clickToModule(page, 'Códice');
   await page.locator('#lessons-heading').waitFor();
 }
