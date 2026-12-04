@@ -4,7 +4,7 @@
  * portapapeles), «Clases que la usan», «Componentes que usa», presupuesto del build y miniaturas.
  *
  * Compila la app en una carpeta temporal (con catálogo y OAuth de prueba), la sirve con `vite preview` en
- * el puerto fijo 5197 y bloquea TODA la red externa: GitHub va simulado con `installFakeGithub`, las
+ * un puerto libre dinámico y bloquea TODA la red externa: GitHub va simulado con `installFakeGithub`, las
  * fuentes de Google se contestan vacías y cualquier otro origen se aborta y se anota.
  *
  * Escrita contra el «Contrato de DOM» de `docs/specs/006-paginas-de-referencia/plan.md`.
@@ -25,9 +25,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL, installFakeGithub } from './lib/github-fixture.mjs';
 import { enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5197;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-pages-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'pages');
 const LESSONS_KEY = 'ai_skills_studio_lessons_v1';
@@ -211,6 +212,23 @@ async function waitTemplate(page) {
     null,
     { timeout: 10000 }
   );
+}
+
+/** Espera a que la modal muestre `meta` ya cargada: título correcto, sin «Cargando…» ni error y con encabezados. */
+async function waitTemplateOf(page, meta, timeout = 10000) {
+  await page
+    .waitForFunction(
+      (name) => {
+        const dialog = document.querySelector('[data-testid="pagina-modal"]');
+        const el = dialog?.querySelector('[data-testid="pagina-marco"]');
+        if (!dialog || !el) return false;
+        const title = dialog.querySelector('h2')?.textContent?.trim();
+        return title === name && !el.querySelector('[role="status"], [data-testid="pagina-error"]') && !!el.querySelector('h2, h3');
+      },
+      meta.name,
+      { timeout }
+    )
+    .catch(() => {});
 }
 
 async function closeModal(page) {
@@ -457,6 +475,58 @@ async function main() {
       await closeModal(page);
 
     });
+    await section(page, origin, 'Jerarquía de encabezados dentro de la modal', async () => {
+      // La modal titula con un h2: ninguna plantilla puede meter un h1 ni saltarse niveles (h2 → h4).
+      await card(page, first.id).click();
+      await modal(page).waitFor();
+      for (let i = 0; i < PAGE_CATALOG.length; i++) {
+        const meta = PAGE_CATALOG[i];
+        if (i > 0) await modal(page).getByRole('button', { name: 'Página siguiente' }).click();
+        await waitTemplateOf(page, meta);
+        const levels = await modal(page).evaluate((el) =>
+          [...el.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]')].map((h) => (h.getAttribute('role') === 'heading' ? Number(h.getAttribute('aria-level') ?? 2) : Number(h.tagName[1])))
+        );
+        const inFrame = await frame(page).evaluate((el) => el.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]').length);
+        const jumps = levels.filter((l, k) => k > 0 && l - levels[k - 1] > 1);
+        check(`${meta.id}: dentro de la modal no hay ningún h1`, levels.length > 0 && !levels.includes(1), levels.join(','));
+        check(`${meta.id}: la plantilla trae encabezados y la jerarquía no se salta niveles`, inFrame > 0 && levels[0] === 2 && jumps.length === 0, `${levels.join(',')} · en el marco: ${inFrame} · ${squash(await frame(page).innerText()).slice(0, 80)}`);
+      }
+      await closeModal(page);
+    });
+    await section(page, origin, 'Movimiento reducido (galería y modal)', async () => {
+      // El contexto principal emula prefers-reduced-motion: reduce. Ningún elemento puede animarse ni hacer transición
+      // (la regla global del kit las deja en 1e-6 s, imperceptible: el umbral es 1 ms).
+      const motion = (root) =>
+        page.evaluate((sel) => {
+          const rootEl = document.querySelector(sel);
+          const moving = [];
+          for (const el of [rootEl, ...rootEl.querySelectorAll('*')]) {
+            const cs = getComputedStyle(el);
+            const anim = cs.animationName !== 'none' && parseFloat(cs.animationDuration) > 0.001;
+            const trans = cs.transitionDuration.split(',').some((d) => parseFloat(d) > 0.001) && cs.transitionProperty !== 'none';
+            if (anim || trans) moving.push(`${el.tagName.toLowerCase()}[${cs.animationName} ${cs.animationDuration} | ${cs.transitionProperty} ${cs.transitionDuration}]`);
+          }
+          return { total: rootEl.querySelectorAll('*').length, moving };
+        }, root);
+      check('el contexto emula prefers-reduced-motion: reduce', await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches));
+      const gallery = await motion('section[aria-labelledby="pages-heading"]');
+      check('galería: ningún elemento tiene animación ni transición', gallery.total > 20 && gallery.moving.length === 0, gallery.moving.slice(0, 4).join(' | '));
+      await card(page, 'precios').click();
+      await modal(page).waitFor();
+      await waitTemplate(page).catch(() => {});
+      const opened = await motion('[data-testid="pagina-modal"]');
+      check('modal abierta: ningún elemento tiene animación ni transición', opened.total > 20 && opened.moving.length === 0, opened.moving.slice(0, 4).join(' | '));
+      const vista = modal(page).getByRole('radiogroup', { name: 'Vista' });
+      await vista.getByRole('radio', { name: 'Móvil' }).click();
+      // Sin esperar: con movimiento reducido el cambio es inmediato.
+      const instant = await frame(page).evaluate((el) => ({ view: el.getAttribute('data-viewport'), w: el.getBoundingClientRect().width }));
+      check('de Escritorio a Móvil el cambio es inmediato (sin transición del ancho)', instant.view === 'movil' && Math.abs(instant.w - 390) <= 12, JSON.stringify(instant));
+      const mobile = await motion('[data-testid="pagina-modal"]');
+      check('en Móvil sigue sin animaciones ni transiciones', mobile.moving.length === 0, mobile.moving.slice(0, 4).join(' | '));
+      await vista.getByRole('radio', { name: 'Escritorio' }).click();
+      await closeModal(page);
+      check('al cerrar, la modal desaparece del DOM al instante', (await modal(page).count()) === 0);
+    });
     await section(page, origin, 'Usar esta página: prompt y código (C5)', async () => {
       await card(page, first.id).click();
       await modal(page).waitFor();
@@ -659,6 +729,54 @@ async function main() {
     check('segundo contexto: sin violaciones de CSP ni fugas de red', csp2.length === 0 && seeded.state.leaks.length === 0, [...csp2, ...seeded.state.leaks].slice(0, 3).join(' | '));
     const unexpected = seeded.state.errors.filter((e) => !/clipboard|Denegado|NotAllowedError/i.test(e));
     check('segundo contexto: sin errores de consola inesperados', unexpected.length === 0, unexpected.slice(0, 3).join(' | '));
+
+    /* ---------- Tercer contexto: falla la carga del chunk de una plantilla y «Reintentar» la recupera ---------- */
+    console.log('\nError de carga de una plantilla → Reintentar');
+    const flaky = await openContext(browser, origin);
+    contexts.push(flaky);
+    const p3 = flaky.page;
+    const target = byId('precios');
+    let aborted = 0;
+    let served = 0;
+    await p3.route(new RegExp(`/${target.file}-[^/]+\\.js(\\?.*)?$`), (route) => {
+      if (aborted < 1) {
+        aborted++;
+        return route.abort('failed');
+      }
+      served++;
+      return route.continue();
+    });
+    await section(p3, origin, 'Reintentar tras un fallo de carga', async () => {
+      await openPages(p3, origin);
+      await card(p3, target.id).click();
+      await modal(p3).waitFor();
+      const err = modal(p3).locator('[data-testid="pagina-error"]');
+      await err.waitFor({ timeout: 8000 });
+      check('si falla el chunk de la plantilla, la modal muestra «pagina-error» con role=alert', (await err.getAttribute('role')) === 'alert' && squash(await err.innerText()).includes(`No se pudo cargar la página «${target.name}»`), squash(await err.innerText()));
+      check('la modal sigue abierta y navegable con el error', (await modal(p3).count()) === 1 && (await modalTitle(p3)) === target.name && (await modal(p3).getByRole('button', { name: 'Página siguiente' }).isEnabled()));
+      check('se abortó exactamente una petición del chunk', aborted === 1, String(aborted));
+      await err.getByRole('button', { name: 'Reintentar' }).click();
+      await waitTemplateOf(p3, target);
+      check('«Reintentar» carga la plantilla de verdad (vuelve a pedirse el chunk y desaparece el error)', (await modal(p3).locator('[data-testid="pagina-error"]').count()) === 0 && served >= 1 && (await frame(p3).locator('h2').count()) > 0, `abortadas ${aborted}, servidas ${served}, error ${await modal(p3).locator('[data-testid="pagina-error"]').count()}, h2 ${await frame(p3).locator('h2').count()}, texto ${squash(await frame(p3).innerText()).slice(0, 80)}`);
+      check('tras reintentar, el foco queda dentro de la modal', await activeInside(p3, '[data-testid="pagina-modal"]'));
+      // El resto sigue funcionando: otra plantilla, el cambio a Móvil y volver a abrir la que falló.
+      await modal(p3).getByRole('button', { name: 'Página siguiente' }).click();
+      const afterTarget = PAGE_CATALOG[(PAGE_CATALOG.indexOf(target) + 1) % PAGE_CATALOG.length];
+      await waitTemplateOf(p3, afterTarget);
+      check('otra página se carga con normalidad después del reintento', (await modal(p3).locator('[data-testid="pagina-error"]').count()) === 0 && (await modalTitle(p3)) === afterTarget.name);
+      await closeModal(p3);
+      await card(p3, target.id).click();
+      await modal(p3).waitFor();
+      await waitTemplateOf(p3, target);
+      check('al volver a abrir la página recuperada no reaparece el error', (await modal(p3).locator('[data-testid="pagina-error"]').count()) === 0 && (await frame(p3).locator('h2').count()) > 0);
+      await modal(p3).getByRole('radiogroup', { name: 'Vista' }).getByRole('radio', { name: 'Móvil' }).click();
+      check('el cambio a Móvil sigue funcionando', (await frame(p3).getAttribute('data-viewport')) === 'movil');
+      await closeModal(p3);
+    });
+    const csp3 = await p3.evaluate(() => window.__cspViolations ?? []);
+    check('tercer contexto: sin violaciones de CSP ni fugas de red', csp3.length === 0 && flaky.state.leaks.length === 0, [...csp3, ...flaky.state.leaks].slice(0, 3).join(' | '));
+    const unexpected3 = flaky.state.errors.filter((e) => !new RegExp(`${target.file}|Failed to fetch dynamically imported|ERR_FAILED|Failed to load resource`, 'i').test(e));
+    check('tercer contexto: solo el error de carga provocado aparece en consola', unexpected3.length === 0, unexpected3.slice(0, 3).join(' | '));
   } finally {
     for (const c of contexts) await c.context.close().catch(() => {});
     await browser.close();

@@ -417,6 +417,11 @@ export function SkillDetailPage({
   if (!effectiveSkill) return null;
 
   const skill = effectiveSkill;
+  const unverifiedNotice = skill?.unverified ? (
+    <div role="alert" data-audit-level="unverified" className="rounded-lg border border-amber-500/40 bg-amber-950/20 p-3 text-xs leading-relaxed text-amber-300">
+      <span className="font-semibold">Skill sin verificar.</span> El repositorio o su SKILL.md ya no se pueden leer, así que no hay contenido que auditar. No la instales.
+    </div>
+  ) : null;
   const me = session?.login.toLowerCase();
   const canEdit =
     !isPreview &&
@@ -520,7 +525,7 @@ export function SkillDetailPage({
                   )}
                 </div>
 
-                {renderAudit?.(skill)}
+                {unverifiedNotice ?? renderAudit?.(skill)}
 
                 <dl className="m-0 divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-[#121722] px-4">
                   <PreviewSidebarRow icon={<FileCode2 className="h-4 w-4" />} label="Repositorio">
@@ -588,7 +593,7 @@ export function SkillDetailPage({
                   </div>
                 )}
 
-                {renderInstall?.(skill)}
+                {skill.unverified ? null : renderInstall?.(skill)}
               </aside>
             ) : (
               <SkillSidebar
@@ -598,8 +603,8 @@ export function SkillDetailPage({
                 voting={voting}
                 canVote={Boolean(session)}
                 onVote={handleVote}
-                auditSlot={renderAudit?.(skill)}
-                installSlot={renderInstall?.(skill)}
+                auditSlot={unverifiedNotice ?? renderAudit?.(skill)}
+                installSlot={skill.unverified ? null : renderInstall?.(skill)}
               />
             )}
           </div>

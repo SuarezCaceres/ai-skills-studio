@@ -17,10 +17,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { quantizePng } from './lib/png-quantize.mjs';
 import { enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = resolve(ROOT, 'public', 'pages');
-const PORT = 5198;
+const PORT = await getFreePort();
 const CANVAS = { width: 1280, height: 800 };
 const MAX_BYTES = 40 * 1024;
 

@@ -68,9 +68,9 @@ export function Template() {
           <article>
             <div className="mx-auto max-w-[65ch]">
               <Breadcrumb items={[{ label: 'Inicio', href: '#' }, { label: 'Guías', href: '#' }, { label: 'Trabajar con ramas' }]} />
-              <h1 className="m-0 mt-6 text-3xl font-bold leading-tight tracking-tight text-white @3xl:text-4xl">
+              <h2 className="m-0 mt-6 text-3xl font-bold leading-tight tracking-tight text-white @3xl:text-4xl">
                 Trabajar con ramas sin perder la cabeza
-              </h1>
+              </h2>
               <p className="mb-0 mt-4 text-lg leading-relaxed text-slate-400">
                 Una guía práctica para equipos pequeños que quieren entregar a menudo sin pisarse los cambios.
               </p>
@@ -103,7 +103,7 @@ export function Template() {
                 La buena noticia es que bastan tres hábitos para evitar casi todos los sustos. Ninguno requiere configurar nada
                 nuevo; solo decidirlo juntos y escribirlo donde todo el mundo lo vea.
               </p>
-              <h2 className="m-0 mt-4 text-2xl font-bold tracking-tight text-white">1. Una rama, una idea</h2>
+              <h3 className="m-0 mt-4 text-2xl font-bold tracking-tight text-white">1. Una rama, una idea</h3>
               <p className="m-0">
                 Si no puedes resumir la rama en una frase, probablemente son dos ramas. Las ramas pequeñas se revisan en minutos,
                 se entienden sin contexto y, si algo sale mal, se deshacen sin arrastrar trabajo ajeno.
@@ -111,13 +111,13 @@ export function Template() {
               <blockquote className="m-0 border-l-2 border-[#0ea5e9] pl-5 text-lg italic text-slate-200">
                 Fusionar a menudo no es arriesgado. Lo arriesgado es pasar dos semanas sin hacerlo.
               </blockquote>
-              <h2 className="m-0 mt-4 text-2xl font-bold tracking-tight text-white">2. Nombres que se explican solos</h2>
+              <h3 className="m-0 mt-4 text-2xl font-bold tracking-tight text-white">2. Nombres que se explican solos</h3>
               <p className="m-0">
                 Un prefijo y una descripción corta bastan: <code className="whitespace-nowrap rounded bg-[#171d2b] px-1.5 py-0.5 font-mono text-sm text-sky-200">fix/login-sin-correo</code>{' '}
                 dice más que <code className="whitespace-nowrap rounded bg-[#171d2b] px-1.5 py-0.5 font-mono text-sm text-sky-200">rama-pablo-3</code>. Cuando
                 alguien vea la lista de ramas, sabrá qué hay en cada una sin abrirla.
               </p>
-              <h2 className="m-0 mt-4 text-2xl font-bold tracking-tight text-white">3. La rama principal siempre funciona</h2>
+              <h3 className="m-0 mt-4 text-2xl font-bold tracking-tight text-white">3. La rama principal siempre funciona</h3>
               <p className="m-0">
                 Es el único acuerdo innegociable. Si la rama principal se rompe, arreglarla pasa por delante de cualquier otra
                 tarea. Así cualquiera puede empezar una rama nueva con la tranquilidad de partir de algo que funciona.
@@ -126,9 +126,9 @@ export function Template() {
           </article>
 
           <section aria-labelledby="blog-relacionados" className="mt-16 border-t border-slate-800 pt-10">
-            <h2 id="blog-relacionados" className="m-0 text-xl font-bold tracking-tight text-white">
+            <h3 id="blog-relacionados" className="m-0 text-xl font-bold tracking-tight text-white">
               Sigue leyendo
-            </h2>
+            </h3>
             <div className="mt-6 [display:grid] gap-4 @3xl:grid-cols-3">
               {RELATED.map((post, i) => (
                 <Card

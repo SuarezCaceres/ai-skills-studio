@@ -24,9 +24,10 @@ import {
   TEST_OAUTH_URL,
   installFakeGithub,
 } from './lib/github-fixture.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5190;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-lessons-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'lessons');
 
@@ -69,18 +70,17 @@ const BODY = [
 
 /** Pasa de la portada a un módulo del estudio con clics (no recarga: conserva la sesión). */
 async function clickToModule(page, label) {
+  // Esperas por estado, no por tiempo: el pie (portada) y la navegación de módulos se montan de forma diferida.
+  await page.locator('footer a', { hasText: 'Skills del equipo' }).first().waitFor({ state: 'attached', timeout: 30000 });
   await enterApp(page);
-  await page.waitForTimeout(300);
-  await page.evaluate((text) => {
-    const links = [...document.querySelectorAll('nav[aria-label="Módulos del estudio"] a')];
-    links.find((a) => a.textContent.trim().startsWith(text))?.click();
-  }, label);
+  const moduleLink = page.locator('nav[aria-label="Módulos del estudio"] a').filter({ hasText: new RegExp(String.raw`^\s*${label}`) }).first();
+  await moduleLink.waitFor({ state: 'visible', timeout: 30000 });
+  await moduleLink.click();
 }
 
 /** Carga la app desde cero (la sesión en memoria se pierde, como al recargar la pestaña). */
 async function openCodice(page, origin) {
   await page.goto(`${origin}/`, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(300);
   await clickToModule(page, 'Códice');
   await page.locator('#lessons-heading').waitFor();
 }
@@ -385,7 +385,7 @@ async function main() {
     check('el perfil de una clase importada se reconstruye desde el login (no se fía de la URL)', foreignHref === 'https://github.com/otra-persona', String(foreignHref));
     await cards(page).filter({ hasText: 'Clase de otra persona' }).getByRole('button', { name: 'Clase de otra persona' }).click();
     await page.locator('#lesson-title').waitFor();
-    check('en la clase de otra persona no hay Editar ni Borrar', (await page.getByRole('button', { name: 'Editar' }).count()) === 0 && (await page.getByRole('button', { name: 'Borrar' }).count()) === 0);
+    check('en la clase de otra persona no hay Editar ni Borrar', (await page.getByRole('button', { name: 'Editar' }).count()) === 0 && (await page.getByRole('button', { name: 'Borrar', exact: true }).count()) === 0);
     check('en la clase de otra persona se ven los videos (con sus partes) pero no se gestionan', (await page.locator('#lesson-videos').count()) === 1 && (await page.getByRole('list', { name: 'Partes del video' }).getByRole('button').count()) === 3);
     await page.getByRole('button', { name: 'Clases', exact: true }).click();
     await page.locator('input[type="file"]').setInputFiles({ name: 'malo.json', mimeType: 'application/json', buffer: Buffer.from('esto no es json') });
@@ -406,12 +406,12 @@ async function main() {
       await login(page, 'Entrar con GitHub para subir');
     });
     await cards(page).filter({ hasText: 'Hooks explicados' }).getByRole('button', { name: 'Hooks explicados desde cero' }).click();
-    check('con sesión y siendo la autora aparecen Editar y Borrar', (await page.getByRole('button', { name: 'Editar' }).count()) === 1 && (await page.getByRole('button', { name: 'Borrar' }).count()) === 1);
-    await page.getByRole('button', { name: 'Borrar' }).click();
+    check('con sesión y siendo la autora aparecen Editar y Borrar', (await page.getByRole('button', { name: 'Editar' }).count()) === 1 && (await page.getByRole('button', { name: 'Borrar', exact: true }).count()) === 1);
+    await page.getByRole('button', { name: 'Borrar', exact: true }).click();
     check('borrar pide confirmación', (await page.getByRole('alertdialog', { name: 'Confirmar el borrado' }).count()) === 1);
     await page.getByRole('button', { name: 'Cancelar' }).click();
     check('cancelar la confirmación conserva la clase', (await page.locator('#lesson-title').count()) === 1);
-    await page.getByRole('button', { name: 'Borrar' }).click();
+    await page.getByRole('button', { name: 'Borrar', exact: true }).click();
     await page.getByRole('button', { name: 'Sí, borrar' }).click();
     await page.locator('#lessons-heading').waitFor();
     check('tras borrar, la clase desaparece de la lista', (await cards(page).filter({ hasText: 'Hooks explicados' }).count()) === 0 && (await cards(page).count()) === 1);

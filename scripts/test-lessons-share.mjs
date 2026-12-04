@@ -16,9 +16,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL, installFakeGithub } from './lib/github-fixture.mjs';
 import { clickAuthSignIn, enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5191;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-share-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'share');
 const ME = 'SuarezCaceres';
@@ -278,7 +279,7 @@ async function main() {
     check('la suplantación (otra cuenta con el marcador de Ana), la clase retirada, el Issue sin marcador y el pull request NO aparecen', titles.filter((t) => t.includes('Hooks de Claude Code desde cero')).length === 1 && !titles.some((t) => /retir|sin marcador|pr$/i.test(t)), titles.join(' | '));
     check('la clase de Ana sale a nombre de @ana-dev, no del atacante', (await cards(page).filter({ hasText: 'Hooks de Claude Code desde cero' }).innerText()).includes('@ana-dev') && !(await page.locator('body').innerText()).includes('@atacante'));
     check('las tarjetas dicen «De @login» y la propia lleva «Tuya»', (await page.getByText('De @ana-dev').count()) >= 1 && (await page.getByText('Tuya', { exact: true }).count()) >= 1);
-    check('las tarjetas de Comunidad no tienen Editar ni Borrar', (await page.getByRole('button', { name: /^(Editar|Borrar)/ }).count()) === 0);
+    check('las tarjetas de Comunidad no tienen Editar ni Borrar', (await page.getByRole('button', { name: /^(Editar|Borrar(?! mis datos))/ }).count()) === 0);
     check('la lista no pidió el cuerpo de ninguna clase (solo metadatos)', machine.countCalls('/contents/classes/') === 0, `${machine.countCalls('/contents/classes/')} lecturas`);
     await page.screenshot({ path: resolve(SHOTS_DIR, 'comunidad-lista-1440.png'), fullPage: true });
     await page.getByLabel('Autor').selectOption('ana-dev');
@@ -296,7 +297,7 @@ async function main() {
     await cards(page).filter({ hasText: 'Hooks de Claude Code desde cero' }).getByRole('button', { name: 'Hooks de Claude Code desde cero' }).click();
     await page.locator('#lesson-title').waitFor();
     await page.getByTestId('community-readonly').waitFor({ timeout: 15000 });
-    check('el detalle es de solo lectura: sin Editar, Borrar ni Compartir', (await page.getByRole('button', { name: /^(Editar|Borrar|Compartir)/ }).count()) === 0 && (await page.getByTestId('share-status').count()) === 0);
+    check('el detalle es de solo lectura: sin Editar, Borrar ni Compartir', (await page.getByRole('button', { name: /^(Editar|Borrar(?! mis datos)|Compartir)/ }).count()) === 0 && (await page.getByTestId('share-status').count()) === 0);
     check('dice «Compartida por @ana-dev» y el botón de vuelta es «Comunidad»', (await page.getByText('Compartida por').count()) === 1 && (await page.getByRole('button', { name: 'Comunidad', exact: true }).count()) === 1);
     check('se pidieron clase.json y CLASE.md al commit fijado, por la API de contenidos', machine.countCalls(`/contents/classes/${ANA_HOOKS.id}/clase.json`) >= 1 && machine.countCalls(`/contents/classes/${ANA_HOOKS.id}/CLASE.md`) >= 1);
     const explanation = page.locator('section[aria-label="Explicación"]');

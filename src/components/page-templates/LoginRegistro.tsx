@@ -54,7 +54,7 @@ export function Template() {
               <span aria-hidden="true" className="h-3 w-3 rounded-sm bg-[#0ea5e9]" />
               Ancla
             </p>
-            <h1 className="m-0 text-2xl font-bold tracking-tight text-white">{signIn ? 'Entra en tu cuenta' : 'Crea tu cuenta'}</h1>
+            <h2 className="m-0 text-2xl font-bold tracking-tight text-white">{signIn ? 'Entra en tu cuenta' : 'Crea tu cuenta'}</h2>
             <p className="mb-0 mt-2 text-sm text-slate-400">
               {signIn ? '¿Aún no tienes cuenta? ' : '¿Ya tienes cuenta? '}
               <button

@@ -20,10 +20,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { quantizePng } from './lib/png-quantize.mjs';
 import { enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = resolve(ROOT, 'public', 'components');
-const PORT = 5191;
+const PORT = await getFreePort();
 const WIDTH = 640;
 const HEIGHT = 400;
 const PADDING = 16;

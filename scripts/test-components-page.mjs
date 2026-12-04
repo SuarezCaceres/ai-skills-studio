@@ -15,10 +15,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL } from './lib/github-fixture.mjs';
 import { enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const PORT = 5188;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-components-page-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'components');
 const EXPECTED = [
@@ -191,7 +192,13 @@ async function main() {
     const after = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
     check('Datepicker: flecha derecha avanza un día', before !== after && !!after, `${before} → ${after}`);
     await page.keyboard.press('Enter');
-    await stage(page).getByRole('grid').waitFor({ state: 'detached', timeout: 1500 }).catch(() => {});
+    // Espera determinista del estado visible: el calendario se cierra y el campo recibe la fecha (sin plazo fijo corto).
+    await stage(page).getByRole('grid').waitFor({ state: 'detached', timeout: 15000 }).catch(() => {});
+    await stage(page).locator('input').first().evaluate((el) => new Promise((done) => {
+      if (el.value !== '') return done();
+      const t = setInterval(() => { if (el.value !== '') { clearInterval(t); done(); } }, 50);
+      setTimeout(() => { clearInterval(t); done(); }, 15000);
+    }));
     check('Datepicker: Enter elige el día y cierra', (await stage(page).getByRole('grid').count()) === 0 && (await stage(page).locator('input').first().inputValue()) !== '');
     const input = stage(page).locator('input').first();
     await input.fill('31/02/2025');
