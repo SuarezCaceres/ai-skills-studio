@@ -31,9 +31,10 @@ import {
   TEST_OAUTH_URL,
   installFakeGithub,
 } from './lib/github-fixture.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5192;
+const PORT = await getFreePort();
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-effects-e2e');
 /** El dist que se sirve y se analiza: el propio de la suite, no el de `npm run build`. */

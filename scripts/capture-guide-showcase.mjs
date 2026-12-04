@@ -1,7 +1,7 @@
 /**
  * Genera la captura de la página Catálogo para la sección «Guía vs. sin guía» de la portada (spec 005).
  *
- * Arranca un servidor de Vite (puerto 5195) con el catálogo configurado, abre la página Catálogo en un Chromium
+ * Arranca un servidor de Vite (puerto libre dinámico) con el catálogo configurado, abre la página Catálogo en un Chromium
  * sin cabeza a 1280 × 800 y fotografía el viewport. A la vez mide, con `boundingBox()`, las tres zonas que la guía
  * señala: el buscador, el grupo de categorías y la primera tarjeta de skill. Las cajas se escriben en porcentajes
  * de la captura (con un pequeño margen) en `src/data/guideShowcaseHotspots.ts`, así foco y tooltip no se
@@ -27,11 +27,12 @@ import { fileURLToPath } from 'node:url';
 import { GUIDE_FIXED_NOW, GUIDE_SKILLS, installGuideShowcaseGithub } from './lib/guide-showcase-fixture.mjs';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL } from './lib/github-fixture.mjs';
 import { enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WEBP_FILE = resolve(ROOT, 'src', 'assets', 'guide', 'catalogo.webp');
 const HOTSPOTS_FILE = resolve(ROOT, 'src', 'data', 'guideShowcaseHotspots.ts');
-const PORT = 5195;
+const PORT = await getFreePort();
 const WIDTH = 1280;
 const HEIGHT = 800;
 const MAX_BYTES = 60 * 1024;

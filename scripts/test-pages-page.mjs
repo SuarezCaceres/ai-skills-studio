@@ -4,7 +4,7 @@
  * portapapeles), «Clases que la usan», «Componentes que usa», presupuesto del build y miniaturas.
  *
  * Compila la app en una carpeta temporal (con catálogo y OAuth de prueba), la sirve con `vite preview` en
- * el puerto fijo 5197 y bloquea TODA la red externa: GitHub va simulado con `installFakeGithub`, las
+ * un puerto libre dinámico y bloquea TODA la red externa: GitHub va simulado con `installFakeGithub`, las
  * fuentes de Google se contestan vacías y cualquier otro origen se aborta y se anota.
  *
  * Escrita contra el «Contrato de DOM» de `docs/specs/006-paginas-de-referencia/plan.md`.
@@ -25,9 +25,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TEST_CATALOG_REPO, TEST_CLIENT_ID, TEST_OAUTH_URL, installFakeGithub } from './lib/github-fixture.mjs';
 import { enterApp } from './lib/enter-app.mjs';
+import { getFreePort } from './lib/free-port.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const PORT = 5197;
+const PORT = await getFreePort();
 const OUT_DIR = join(tmpdir(), 'ai-skills-studio-pages-e2e');
 const SHOTS_DIR = resolve(ROOT, 'shots', 'pages');
 const LESSONS_KEY = 'ai_skills_studio_lessons_v1';
