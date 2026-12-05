@@ -150,10 +150,10 @@
       "spec": "docs/PROGRESS.md",
       "estado": "revision",
       "criterios": [
-        { "id": "C1", "descripcion": "Bajo el pie de la portada aparece «CÓDICE STUDIO» en tinta gigante y, al entrar en pantalla, las letras se estampan una a una con el suelo, las fichas 3D de Claude Code, Codex, Gemini, DeepSeek y OpenCode y los garabatos de código", "pasa": true },
-        { "id": "C2", "descripcion": "Las fichas siguen al puntero con relieve, los garabatos huyen del puntero y revientan al pulsarlos, y cada ficha se activa por clic o Enter mostrando su globo de diálogo en un botón accesible", "pasa": true },
+        { "id": "C1", "descripcion": "Pegada al pie de la portada aparece «CÓDICE STUDIO» en tinta gigante y, al entrar en pantalla, las letras se estampan una a una con el suelo, los logos sueltos de Claude Code, Codex, Gemini, DeepSeek y OpenCode y los garabatos de código", "pasa": true },
+        { "id": "C2", "descripcion": "Los logos se mueven por las letras (saltitos, rodar por el suelo, picado y nado en ondas) y las letras se hunden al caer uno encima; el puntero los asusta, los garabatos huyen y revientan al pulsarlos, y cada logo se activa por clic o Enter con salto, voltereta y globo de diálogo en un botón accesible", "pasa": true },
         { "id": "C3", "descripcion": "Paleta carbón + cian #0ea5e9 sin naranja, violeta ni emojis; respeta prefers-reduced-motion y en 390 px la palabra se parte en dos líneas sin desbordes horizontales", "pasa": true },
-        { "id": "C4", "descripcion": "Sin dependencias nuevas, componente en chunk diferido (15 kB) y chunk inicial < 350 kB; las funciones puras (crewMath.ts) tienen 10 pruebas en test-footer-crew.mjs dentro de check.sh --rapido", "pasa": true }
+        { "id": "C4", "descripcion": "Sin dependencias nuevas, componente en chunk diferido (19 kB) y chunk inicial < 350 kB; las funciones puras y el movimiento de los agentes (crewMath.ts) tienen 18 pruebas en test-footer-crew.mjs dentro de check.sh --rapido", "pasa": true }
       ]
     }
   ]

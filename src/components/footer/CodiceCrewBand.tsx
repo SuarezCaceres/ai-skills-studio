@@ -8,54 +8,57 @@ import {
   clamp,
   hash,
   layoutWord,
-  lookAt,
-  seatPoint,
+  letterAtX,
+  makeAgent,
+  pokeAgent,
+  stepAgent,
   stepFloater,
   timeline,
+  type Agent,
+  type AgentMode,
   type Floater,
-  type Seat,
 } from './crewMath';
 import './codiceCrewBand.css';
 
 /**
- * Banda final de la portada: «CÓDICE STUDIO» estampado en tinta seca gigante y, sobre sus letras, las
- * fichas 3D de los agentes de IA compatibles (Claude Code, Codex, Gemini, DeepSeek y OpenCode).
+ * Banda final de la portada: «CÓDICE STUDIO» estampado en tinta seca gigante y, junto a sus letras,
+ * los logos de los agentes de IA compatibles (Claude Code, Codex, Gemini, DeepSeek y OpenCode), sueltos
+ * y en movimiento: uno va dando saltitos por el borde de las letras, otro rueda por el suelo delante
+ * de ellas, otro flota y se lanza en picado a tocar una letra y otro nada en ondas por encima. Cada
+ * vez que uno cae sobre una letra, esta se hunde un poco.
  *
- * Al entrar en pantalla se reproduce un guion corto: el suelo se dibuja, las letras se estampan una a
- * una, los agentes aparecen y empiezan a caer los garabatos de código. Después sigue viva: el relieve
- * de cada ficha sigue al puntero, las letras se sacuden al pasar por encima, un clic o `Enter` hace
- * saltar a un agente y los garabatos huyen del puntero y revientan al pulsarlos.
+ * Al entrar en pantalla se reproduce un guion corto (suelo, letras, agentes, garabatos) y después sigue
+ * viva: el puntero los asusta y hace huir a los garabatos, un clic o `Enter` hace saltar a un agente con
+ * una voltereta y su frase, y las letras se sacuden al pasar el puntero.
  *
  * Sin dependencias ni red: todo es SVG en línea y los iconos son PNG locales de `src/assets/ai-icons/`.
- * Respeta `prefers-reduced-motion` y duerme cuando no está en pantalla. En móvil la palabra se parte en
- * dos líneas para que las fichas sigan siendo legibles.
+ * Respeta `prefers-reduced-motion` (agentes quietos junto a sus letras) y duerme fuera de pantalla.
+ * En móvil la palabra se parte en dos líneas para que los logos sigan siendo legibles.
  */
 
-type AgentId = 'claude' | 'chatgpt' | 'gemini' | 'deepseek' | 'opencode';
-
 interface CrewMember {
-  id: AgentId;
+  id: 'claude' | 'chatgpt' | 'gemini' | 'deepseek' | 'opencode';
   /** Nombre accesible del botón. */
   name: string;
   src: string;
-  /** Índice de la letra de la palabra completa («CÓDICE STUDIO», con el espacio) donde vive. */
-  letter: number;
-  /** `front` se apoya en el suelo delante de la letra; `top` se sienta sobre ella. */
-  seat: Seat;
-  /** Desliza la ficha a lo largo de la letra, en anchos de letra. */
-  offset?: number;
+  mode: AgentMode;
+  /** Primera y última letra del tramo (índices de la palabra completa, con el espacio) por el que se mueve. */
+  from: number;
+  to: number;
   says: string;
   pixelArt?: boolean;
+  /** Margen transparente inferior del PNG (fracción del lado) para apoyar el dibujo y no el recuadro. */
+  sink: number;
 }
 
 const WORDMARK = 'CÓDICE STUDIO';
 
 const CREW: readonly CrewMember[] = [
-  { id: 'claude', name: 'Claude Code', src: claudeIcon, letter: 0, seat: 'top', says: 'Skills listas para Claude Code.', pixelArt: true },
-  { id: 'chatgpt', name: 'Codex', src: chatgptIcon, letter: 3, seat: 'top', says: 'Codex también lee SKILL.md.' },
-  { id: 'gemini', name: 'Gemini', src: geminiIcon, letter: 5, seat: 'top', says: 'Gemini CLI, a bordo.' },
-  { id: 'deepseek', name: 'DeepSeek', src: deepseekIcon, letter: 8, seat: 'top', says: 'Ligero y al grano.' },
-  { id: 'opencode', name: 'OpenCode', src: opencodeIcon, letter: 10, seat: 'top', says: 'Código abierto, siempre.', pixelArt: true },
+  { id: 'claude', name: 'Claude Code', src: claudeIcon, mode: 'walk', from: 0, to: 2, says: 'Skills listas para Claude Code.', pixelArt: true, sink: 0.188 },
+  { id: 'chatgpt', name: 'Codex', src: chatgptIcon, mode: 'roll', from: 3, to: 5, says: 'Codex también lee SKILL.md.', sink: 0.09 },
+  { id: 'gemini', name: 'Gemini', src: geminiIcon, mode: 'float', from: 2, to: 5, says: 'Gemini CLI, a bordo.', sink: 0.086 },
+  { id: 'deepseek', name: 'DeepSeek', src: deepseekIcon, mode: 'swim', from: 7, to: 10, says: 'Ligero y al grano.', sink: 0.191 },
+  { id: 'opencode', name: 'OpenCode', src: opencodeIcon, mode: 'walk', from: 10, to: 12, says: 'Código abierto, siempre.', pixelArt: true, sink: 0.098 },
 ];
 
 type DoodleKind = 'star' | 'sparkle' | 'bolt' | 'code' | 'braces' | 'spiral' | 'plane' | 'commit';
@@ -71,11 +74,9 @@ const SURFACE = '#121722';
 const FONT_SIZE = 200;
 const WORD_FONT = '"Arial Black", "Helvetica Neue", Helvetica, Arial, sans-serif';
 
-/** Tamaño de una ficha en su propio espacio (unidades de 144 por cap). */
-const TILE = 104;
-const TILE_DEPTH = { x: 5, y: 7 };
-const ICON = 68;
-const TILE_UNITS = 144;
+/** Altura de letra de referencia y tamaño del logo respecto a ella. */
+const REF_CAP = 146;
+const ICON_RATIO = 0.66;
 
 type Metrics = { advances: number[]; cap: number };
 
@@ -144,15 +145,6 @@ const Doodle = ({ kind }: { kind: DoodleKind }) => {
   return null;
 };
 
-interface Placed {
-  i: number;
-  m: CrewMember;
-  seat: Seat;
-  scale: number;
-  x: number;
-  y: number;
-}
-
 export interface CodiceCrewBandProps {
   /** Palabra gigante. Por defecto «CÓDICE STUDIO». */
   wordmark?: string;
@@ -163,9 +155,11 @@ export interface CodiceCrewBandProps {
   className?: string;
 }
 
+type Glyph = { c: string; row: number; x: number; w: number };
+
 export function CodiceCrewBand({
   wordmark = WORDMARK,
-  height = 'clamp(380px, 54vw, 680px)',
+  height = 'clamp(300px, 30vw, 420px)',
   interactive = true,
   className,
 }: CodiceCrewBandProps) {
@@ -176,7 +170,11 @@ export function CodiceCrewBand({
   const rootRef = React.useRef<HTMLDivElement | null>(null);
   const svgRef = React.useRef<SVGSVGElement | null>(null);
   const worldRef = React.useRef<HTMLDivElement | null>(null);
-  const faceRefs = React.useRef<(SVGGElement | null)[]>([]);
+  const bubbleRef = React.useRef<HTMLDivElement | null>(null);
+  const letterRefs = React.useRef<(SVGGElement | null)[]>([]);
+  const agentRefs = React.useRef<
+    { pos: SVGGElement | null; rot: SVGGElement | null; shadow: SVGEllipseElement | null; hit: SVGRectElement | null }[]
+  >([]);
   const doodleRefs = React.useRef<(HTMLDivElement | null)[]>([]);
 
   const [metrics, setMetrics] = React.useState<Metrics>(() => estimate(chars));
@@ -184,7 +182,6 @@ export function CodiceCrewBand({
   const [reduced, setReduced] = React.useState(false);
   const [stacked, setStacked] = React.useState(false);
   const [talking, setTalking] = React.useState(-1);
-  const [hopping, setHopping] = React.useState(-1);
   const talkTimer = React.useRef(0);
 
   // Mide la tipografía real y repite al llegar fuentes tardías.
@@ -216,6 +213,9 @@ export function CodiceCrewBand({
   }, []);
 
   const cap = metrics.cap;
+  /** Unidad de escala: 1 cuando la letra mide lo que la de referencia. */
+  const k = cap / REF_CAP;
+  const size = cap * ICON_RATIO;
 
   // Cada letra con su fila, su borde izquierdo y su ancho.
   const glyphs = React.useMemo(() => {
@@ -227,76 +227,76 @@ export function CodiceCrewBand({
       }
       rows[rows.length - 1].push(i);
     });
-    const out: ({ c: string; row: number; x: number; w: number } | null)[] = chars.map(() => null);
+    const list: (Glyph | null)[] = chars.map(() => null);
     const widths: number[] = [];
     rows.forEach((idx, r) => {
       const lay = layoutWord(idx.map((i) => metrics.advances[i] ?? 0), -0.02, FONT_SIZE);
-      idx.forEach((i, k) => {
-        out[i] = { c: chars[i], row: r, x: lay.x[k], w: lay.w[k] };
+      idx.forEach((i, n) => {
+        list[i] = { c: chars[i], row: r, x: lay.x[n], w: lay.w[n] };
       });
       widths.push(lay.width);
     });
-    return { list: out, widths, rows: rows.length };
+    return { list, widths, rows: rows.length };
   }, [chars, metrics, stacked]);
 
-  // Distancia entre líneas base: deja sitio a las fichas que se sientan sobre la segunda línea.
-  const rowStep = React.useMemo(() => {
-    const tile = (TILE + TILE_DEPTH.y) * (cap / TILE_UNITS);
-    const topOnLower = CREW.some((m) => m.seat === 'top' && (glyphs.list[m.letter]?.row ?? 0) > 0);
-    return cap + (topOnLower ? tile + 36 : 48);
-  }, [cap, glyphs]);
-
-  const placed = React.useMemo(() => {
-    const out: Placed[] = [];
-    CREW.forEach((m, i) => {
-      const g = glyphs.list[Math.min(m.letter, chars.length - 1)];
-      if (!g) return;
-      const scale = cap / TILE_UNITS;
-      const p = seatPoint(m.seat, g.x, g.w, cap, m.offset ?? 0);
-      out.push({ i, m, seat: m.seat, scale, x: p.x, y: p.y + g.row * rowStep });
-    });
-    return out;
-  }, [glyphs, chars.length, cap, rowStep]);
-
+  // Distancia entre líneas base: deja sitio a los logos que van por encima de la segunda línea.
+  const rowStep = cap + size + 100 * k + 20;
   const width = Math.max(1, ...glyphs.widths);
   const lastBase = (glyphs.rows - 1) * rowStep;
 
-  // La caja del SVG abraza la palabra, los agentes y el suelo.
+  // Tramo y superficie de cada agente, en unidades de la palabra.
+  const lanes = React.useMemo(
+    () =>
+      CREW.map((m, i) => {
+        const g0 = glyphs.list[Math.min(m.from, chars.length - 1)];
+        const g1 = glyphs.list[Math.min(m.to, chars.length - 1)];
+        if (!g0 || !g1) return null;
+        const row = g0.row;
+        const x0 = g0.x + size * 0.35;
+        const x1 = g1.x + g1.w - size * 0.35;
+        const base = row * rowStep + (m.mode === 'roll' ? 0 : -cap);
+        return { i, m, row, x0, x1, base };
+      }).filter(Boolean) as { i: number; m: CrewMember; row: number; x0: number; x1: number; base: number }[],
+    [glyphs, chars.length, size, rowStep, cap],
+  );
+
+  // La caja del SVG abraza la palabra, el recorrido de los logos y el suelo.
   const view = React.useMemo(() => {
     let l = 0;
     let r = width;
     let t = -cap;
-    let b = lastBase + 30;
-    for (const p of placed) {
-      l = Math.min(l, p.x - (TILE / 2 + TILE_DEPTH.x) * p.scale);
-      r = Math.max(r, p.x + (TILE / 2 + TILE_DEPTH.x) * p.scale);
-      t = Math.min(t, p.y - (TILE + 4) * p.scale);
+    const b = lastBase + 30;
+    for (const a of lanes) {
+      const up = a.m.mode === 'swim' ? 92 : a.m.mode === 'float' ? 80 : a.m.mode === 'roll' ? 64 : 36;
+      l = Math.min(l, a.x0 - size / 2);
+      r = Math.max(r, a.x1 + size / 2);
+      t = Math.min(t, a.base - up * k - size);
     }
     const pad = 24;
     return { x: l - pad, y: t - pad, w: r - l + pad * 2, h: b - t + pad * 2 };
-  }, [width, placed, cap, lastBase]);
+  }, [width, lanes, cap, lastBase, size, k]);
 
-  const tl = timeline(chars.length, placed.length);
+  const tl = timeline(chars.length, lanes.length);
 
   const ground = React.useMemo(() => {
     const x0 = view.x + 6;
     const x1 = view.x + view.w - 6;
     let d = `M${x0.toFixed(1)} 6`;
     const n = 14;
-    for (let k = 1; k <= n; k++) {
-      const x = x0 + ((x1 - x0) * k) / n;
-      d += ` Q${(x - (x1 - x0) / n / 2).toFixed(1)} ${(6 + (hash(k * 3.1) - 0.5) * 5).toFixed(1)} ${x.toFixed(1)} ${(6 + (hash(k * 7.7) - 0.5) * 2).toFixed(1)}`;
+    for (let q = 1; q <= n; q++) {
+      const x = x0 + ((x1 - x0) * q) / n;
+      d += ` Q${(x - (x1 - x0) / n / 2).toFixed(1)} ${(6 + (hash(q * 3.1) - 0.5) * 5).toFixed(1)} ${x.toFixed(1)} ${(6 + (hash(q * 7.7) - 0.5) * 2).toFixed(1)}`;
     }
     let tufts = '';
-    for (let k = 0; k < 22; k++) {
-      const x = x0 + 20 + hash(k * 11.3) * (x1 - x0 - 40);
-      const s = 0.7 + hash(k * 5.9) * 0.6;
-      tufts += `M${x.toFixed(1)} 6 l${(2 * s).toFixed(1)} ${(-9 * s).toFixed(1)} M${(x + 3 * s).toFixed(1)} 6 l${(1 * s).toFixed(1)} ${(-12 * s).toFixed(1)} M${(x + 6 * s).toFixed(1)} 6 l${(-1 * s).toFixed(1)} ${(-7 * s).toFixed(1)} `;
+    for (let q = 0; q < 22; q++) {
+      const x = x0 + 20 + hash(q * 11.3) * (x1 - x0 - 40);
+      const sc = 0.7 + hash(q * 5.9) * 0.6;
+      tufts += `M${x.toFixed(1)} 6 l${(2 * sc).toFixed(1)} ${(-9 * sc).toFixed(1)} M${(x + 3 * sc).toFixed(1)} 6 l${(1 * sc).toFixed(1)} ${(-12 * sc).toFixed(1)} M${(x + 6 * sc).toFixed(1)} 6 l${(-1 * sc).toFixed(1)} ${(-7 * sc).toFixed(1)} `;
     }
-    const pebbles = Array.from({ length: 9 }, (_, k) => ({
-      x: x0 + 40 + hash(k * 17.1) * (x1 - x0 - 80),
-      y: 14 + hash(k * 2.3) * 8,
-      r: 2 + hash(k * 9.4) * 2.6,
+    const pebbles = Array.from({ length: 9 }, (_, q) => ({
+      x: x0 + 40 + hash(q * 17.1) * (x1 - x0 - 80),
+      y: 14 + hash(q * 2.3) * 8,
+      r: 2 + hash(q * 9.4) * 2.6,
     }));
     return { d, tufts, pebbles };
   }, [view]);
@@ -304,38 +304,39 @@ export function CodiceCrewBand({
   // ---- garabatos ----
   const doodleList = React.useMemo(
     () =>
-      Array.from({ length: DOODLE_COUNT }, (_, k) => ({
-        kind: DOODLES[k % DOODLES.length],
-        size: 22 + hash(k * 4.7) * 14,
+      Array.from({ length: DOODLE_COUNT }, (_, q) => ({
+        kind: DOODLES[q % DOODLES.length],
+        size: 22 + hash(q * 4.7) * 14,
       })),
     [],
   );
 
   const sim = React.useRef({
     floaters: [] as Floater[],
+    agents: [] as Agent[],
     w: 0,
     h: 0,
     px: NaN,
     py: NaN,
     inside: false,
     visible: false,
-    gaze: [] as { x: number; y: number; tx: number; ty: number; next: number }[],
     seed: 1,
     start: 0,
+    lastBump: {} as { [letter: number]: number },
   });
 
   const paintDoodles = () => {
     const s = sim.current;
-    const k = clamp(s.w / 1100, 0.5, 1);
+    const sc0 = clamp(s.w / 1100, 0.5, 1);
     for (let i = 0; i < s.floaters.length; i++) {
       const el = doodleRefs.current[i];
       const f = s.floaters[i];
       if (!el || !f) continue;
-      let sc = k;
+      let sc = sc0;
       let op = 1;
       if (f.pop > 0) {
         const age = 1.4 - f.pop;
-        sc = k * (1 + Math.min(1, age / 0.3) * 0.7);
+        sc = sc0 * (1 + Math.min(1, age / 0.3) * 0.7);
         op = Math.max(0, 1 - age / 0.3);
       }
       el.style.transform = `translate3d(${f.x.toFixed(1)}px,${f.y.toFixed(1)}px,0) rotate(${f.rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`;
@@ -343,27 +344,70 @@ export function CodiceCrewBand({
     }
   };
 
+  /** Escribe en el DOM la posición, el giro, el aplastamiento, la sombra y la zona de clic de un agente. */
+  const paintAgent = (c: number) => {
+    const a = sim.current.agents[c];
+    const lane = lanes[c];
+    const refs = lane ? agentRefs.current[lane.i] : undefined;
+    if (!a || !refs || !lane) return;
+    const R = size / 2;
+    const flying = a.yo > 0.5 || a.vy > 0;
+    const stretch = flying && (a.mode === 'walk' || a.mode === 'roll') ? clamp(Math.abs(a.vy) / (2600 * k), 0, 0.12) : 0;
+    const sy = 1 - 0.22 * a.sq + stretch;
+    const sx = 1 + 0.16 * a.sq - stretch * 0.6;
+    const y = a.baseY - a.yo;
+    refs.pos?.setAttribute('transform', `translate(${a.x.toFixed(2)} ${y.toFixed(2)}) scale(${sx.toFixed(3)} ${sy.toFixed(3)})`);
+    refs.rot?.setAttribute('transform', `rotate(${(a.rot + a.spin).toFixed(2)})`);
+    if (refs.shadow) {
+      const ground = a.mode === 'walk' || a.mode === 'roll';
+      const lift = clamp(a.yo / (110 * k), 0, 1);
+      refs.shadow.setAttribute('cx', a.x.toFixed(2));
+      refs.shadow.setAttribute('cy', (a.baseY + 2).toFixed(2));
+      refs.shadow.setAttribute('rx', (size * 0.34 * (1 - lift * 0.45)).toFixed(2));
+      refs.shadow.style.opacity = ground ? String(0.4 * (1 - lift * 0.7)) : '0';
+    }
+    if (refs.hit) {
+      refs.hit.setAttribute('x', (a.x - R).toFixed(2));
+      refs.hit.setAttribute('y', (y - size).toFixed(2));
+    }
+    const bubble = bubbleRef.current;
+    if (bubble && talking === lane.i) {
+      bubble.style.left = `${(((a.x - view.x) / view.w) * 100).toFixed(3)}%`;
+      bubble.style.top = `${(((y - size - 10 - view.y) / view.h) * 100).toFixed(3)}%`;
+      bubble.classList.toggle('is-left', a.x > view.x + view.w * 0.72);
+      bubble.classList.toggle('is-right', a.x < view.x + view.w * 0.2);
+    }
+  };
+
+  // Coloca a los agentes en su sitio de partida cuando cambia la maqueta.
+  useIso(() => {
+    sim.current.agents = lanes.map((l) => makeAgent(l.m.mode, l.x0, l.x1, l.base, hash(l.i * 5.3) * 6));
+    for (let c = 0; c < lanes.length; c++) paintAgent(c);
+    // paintAgent lee refs y el estado de la simulación.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lanes]);
+
   // Reparte los garabatos cuando el mundo tiene tamaño y los conserva al redimensionar.
   useIso(() => {
     const el = worldRef.current;
     if (!el) return;
     const s = sim.current;
-    const size = () => {
+    const size0 = () => {
       const r = el.getBoundingClientRect();
       const ow = s.w;
       const oh = s.h;
       s.w = r.width;
       s.h = r.height;
       if (s.floaters.length !== doodleList.length || !ow) {
-        s.floaters = doodleList.map((_, k) => ({
-          x: (0.04 + 0.92 * ((k + hash(k * 9.1) * 0.8) / Math.max(1, doodleList.length))) * r.width,
-          y: (0.02 + hash(k * 3.3) * 0.56) * r.height,
+        s.floaters = doodleList.map((_, q) => ({
+          x: (0.04 + 0.92 * ((q + hash(q * 9.1) * 0.8) / Math.max(1, doodleList.length))) * r.width,
+          y: (0.02 + hash(q * 3.3) * 0.56) * r.height,
           vx: 0,
           vy: 0,
-          rot: (hash(k * 1.7) - 0.5) * 50,
-          vr: (hash(k * 6.1) - 0.5) * 30,
-          fall: 9 + hash(k * 2.9) * 16,
-          phase: hash(k * 8.3) * Math.PI * 2,
+          rot: (hash(q * 1.7) - 0.5) * 50,
+          vr: (hash(q * 6.1) - 0.5) * 30,
+          fall: 9 + hash(q * 2.9) * 16,
+          phase: hash(q * 8.3) * Math.PI * 2,
           pop: 0,
         }));
       } else if (ow && oh) {
@@ -374,12 +418,12 @@ export function CodiceCrewBand({
       }
       paintDoodles();
     };
-    size();
+    size0();
     if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(size);
+    const ro = new ResizeObserver(size0);
     ro.observe(el);
     return () => ro.disconnect();
-    // paintDoodles lee solo refs: no hace falta como dependencia.
+    // paintDoodles lee solo refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doodleList]);
 
@@ -420,7 +464,7 @@ export function CodiceCrewBand({
     if (play && !sim.current.start) sim.current.start = performance.now();
   }, [play]);
 
-  // ---- el bucle vivo: relieve de las fichas y garabatos ----
+  // ---- el bucle vivo: agentes, letras que se hunden y garabatos ----
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     const s = sim.current;
@@ -436,6 +480,36 @@ export function CodiceCrewBand({
       const inv = m.inverse();
       return { x: inv.a * cx + inv.c * cy + inv.e, y: inv.b * cx + inv.d * cy + inv.f };
     };
+    // Letras por fila, para saber sobre cuál cae un agente.
+    const rowsOf = glyphs.list.reduce(
+      (acc, g, i) => {
+        if (!g || g.c === ' ') return acc;
+        (acc[g.row] ||= { idx: [], xs: [], ws: [] });
+        acc[g.row].idx.push(i);
+        acc[g.row].xs.push(g.x);
+        acc[g.row].ws.push(g.w);
+        return acc;
+      },
+      [] as { idx: number[]; xs: number[]; ws: number[] }[],
+    );
+    const bump = (row: number, x: number, now: number) => {
+      const r = rowsOf[row];
+      if (!r) return;
+      const n = letterAtX(r.xs, r.ws, x);
+      if (n < 0) return;
+      const i = r.idx[n];
+      if (now - (s.lastBump[i] ?? 0) < 260) return;
+      s.lastBump[i] = now;
+      letterRefs.current[i]?.animate?.(
+        [
+          { transform: 'none' },
+          { transform: 'translateY(2.2%) scale(1.035, 0.955)', offset: 0.35 },
+          { transform: 'translateY(-0.8%) scale(0.99, 1.012)', offset: 0.7 },
+          { transform: 'none' },
+        ],
+        { duration: 340, easing: 'ease-out' },
+      );
+    };
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (!s.visible || document.hidden) {
@@ -448,28 +522,24 @@ export function CodiceCrewBand({
       const svg = svgRef.current;
       const world = worldRef.current;
 
-      // relieve de las fichas: miran al puntero y, sin él, a un vecino o al vacío
-      let target: { x: number; y: number } | null = null;
-      if (svg && s.inside && interactive) target = svgPoint(svg, s.px, s.py);
-      for (let c = 0; c < placed.length; c++) {
-        const p = placed[c];
-        const g = (s.gaze[c] ||= { x: 0, y: 0, tx: 0, ty: 0, next: 0 });
-        if (!target && t > g.next) {
-          const other = placed[(c + 1 + Math.floor(rand() * Math.max(1, placed.length - 1))) % placed.length];
-          if (other && rand() < 0.45) {
-            g.tx = other.x;
-            g.ty = other.y - 60 * other.scale;
-          } else {
-            g.tx = p.x + (rand() - 0.5) * 900;
-            g.ty = p.y - 80 * p.scale + (rand() - 0.5) * 500;
-          }
-          g.next = t + 1.4 + rand() * 2.6;
+      // agentes
+      const target = svg && s.inside && interactive ? svgPoint(svg, s.px, s.py) : null;
+      for (let c = 0; c < s.agents.length; c++) {
+        const a = s.agents[c];
+        const lane = lanes[c];
+        if (!a || !lane) continue;
+        const live = play && s.start && now - s.start > tl.member(c) + 700 && !reduced;
+        if (live) {
+          if (document.activeElement === agentRefs.current[lane.i]?.hit) a.hold = Math.max(a.hold, 0.3);
+          stepAgent(a, dt, t, {
+            k,
+            radius: size / 2,
+            rand,
+            threat: target,
+            onLand: (x) => bump(lane.row, x, now),
+          });
         }
-        const o = lookAt(p.x, p.y - (TILE / 2) * p.scale, target ? target.x : g.tx, target ? target.y : g.ty, 4.5, 260);
-        const ease = Math.min(1, dt * (target ? 14 : 6));
-        g.x += (o.x - g.x) * ease;
-        g.y += (o.y - g.y) * ease;
-        faceRefs.current[c]?.setAttribute('transform', `translate(${g.x.toFixed(2)} ${g.y.toFixed(2)})`);
+        paintAgent(c);
       }
 
       // garabatos
@@ -486,9 +556,9 @@ export function CodiceCrewBand({
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-    // paintDoodles lee solo refs.
+    // paintAgent y paintDoodles leen solo refs y el estado de la simulación.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [placed, play, reduced, interactive, tl.doodles]);
+  }, [lanes, glyphs, play, reduced, interactive, tl.doodles, k, size, talking]);
 
   React.useEffect(() => () => window.clearTimeout(talkTimer.current), []);
 
@@ -504,27 +574,23 @@ export function CodiceCrewBand({
 
   const poke = (c: number) => {
     if (!interactive) return;
+    const a = sim.current.agents[c];
+    if (a && !reduced) pokeAgent(a, k);
     setTalking(c);
-    setHopping(-1);
-    requestAnimationFrame(() => setHopping(c));
     window.clearTimeout(talkTimer.current);
-    talkTimer.current = window.setTimeout(() => {
-      setTalking(-1);
-      setHopping(-1);
-    }, 2600);
+    talkTimer.current = window.setTimeout(() => setTalking(-1), 2600);
   };
 
-  const popDoodle = (k: number) => {
+  const popDoodle = (q: number) => {
     if (!interactive) return;
-    const f = sim.current.floaters[k];
+    const f = sim.current.floaters[q];
     if (f && f.pop <= 0) {
       f.pop = 1.4;
       paintDoodles();
     }
   };
 
-  const pct = (v: number, base: number, span: number) => `${(((v - base) / span) * 100).toFixed(3)}%`;
-  const half = TILE / 2;
+  const R = size / 2;
 
   return (
     <div
@@ -565,8 +631,8 @@ export function CodiceCrewBand({
               <g key={`ground${r}`} className="ccb-ground" transform={`translate(0 ${(r * rowStep).toFixed(1)})`}>
                 <path className="ccb-draw" pathLength={1} d={ground.d} style={{ '--d': `${tl.ground + r * 200}ms` } as React.CSSProperties} />
                 <path className="ccb-tufts ccb-fade" d={ground.tufts} style={{ '--d': `${tl.ground + 500}ms` } as React.CSSProperties} />
-                {ground.pebbles.map((pb, k) => (
-                  <ellipse key={k} className="ccb-pebble ccb-fade" cx={pb.x} cy={pb.y} rx={pb.r * 1.5} ry={pb.r} style={{ '--d': `${tl.ground + 600}ms` } as React.CSSProperties} />
+                {ground.pebbles.map((pb, q) => (
+                  <ellipse key={q} className="ccb-pebble ccb-fade" cx={pb.x} cy={pb.y} rx={pb.r * 1.5} ry={pb.r} style={{ '--d': `${tl.ground + 600}ms` } as React.CSSProperties} />
                 ))}
               </g>
             ))}
@@ -579,6 +645,9 @@ export function CodiceCrewBand({
                 return (
                   <g key={i} transform={`translate(0 ${y.toFixed(1)})`}>
                     <g
+                      ref={(el) => {
+                        letterRefs.current[i] = el;
+                      }}
                       className="ccb-letter"
                       style={{ '--d': `${tl.letter(i)}ms`, '--r': `${((hash(i * 2.3) - 0.5) * 9).toFixed(2)}deg` } as React.CSSProperties}
                     >
@@ -597,29 +666,45 @@ export function CodiceCrewBand({
               })}
             </g>
 
-            {placed.map((p) => (
-              <g key={p.m.id} transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) scale(${p.scale.toFixed(4)})`}>
-                <g className={`ccb-arrive ccb-arrive-${p.seat}`} style={{ '--d': `${tl.member(p.i)}ms` } as React.CSSProperties}>
-                  <g className={`ccb-hopper${hopping === p.i ? ' is-hop' : ''}`}>
-                    <ellipse className="ccb-shadow" cx="0" cy="2" rx="50" ry="5" />
-                    {/* grosor de la ficha: fija, mientras la cara se desplaza con el puntero */}
-                    <rect className="ccb-depth" x={-half + TILE_DEPTH.x} y={-TILE + TILE_DEPTH.y} width={TILE} height={TILE} rx="20" />
+            {/* sombras de los que van por el suelo o por el borde de las letras */}
+            {lanes.map((l) => (
+              <ellipse
+                key={`sh-${l.m.id}`}
+                ref={(el) => {
+                  (agentRefs.current[l.i] ||= { pos: null, rot: null, shadow: null, hit: null }).shadow = el;
+                }}
+                className="ccb-shadow"
+                cx={(l.x0 + l.x1) / 2}
+                cy={l.base + 2}
+                rx={size * 0.34}
+                ry={size * 0.05}
+              />
+            ))}
+
+            {lanes.map((l) => (
+              <g
+                key={l.m.id}
+                ref={(el) => {
+                  (agentRefs.current[l.i] ||= { pos: null, rot: null, shadow: null, hit: null }).pos = el;
+                }}
+              >
+                <g className={`ccb-arrive ccb-arrive-${l.m.mode === 'roll' ? 'front' : 'top'}`} style={{ '--d': `${tl.member(l.i)}ms` } as React.CSSProperties}>
+                  <g transform={`translate(0 ${(-R + l.m.sink * size).toFixed(2)})`}>
                     <g
                       ref={(el) => {
-                        faceRefs.current[p.i] = el;
+                        (agentRefs.current[l.i] ||= { pos: null, rot: null, shadow: null, hit: null }).rot = el;
                       }}
                     >
-                      <rect className="ccb-face" x={-half} y={-TILE} width={TILE} height={TILE} rx="20" />
-                      <path className="ccb-shine" d={`M${-half + 14} ${-TILE + 3} L${half - 14} ${-TILE + 3}`} />
-                      <g className={`ccb-icon ccb-icon-${p.m.id}`}>
+                      <g className={`ccb-icon ccb-icon-${l.m.id}`}>
                         <image
-                          href={p.m.src}
-                          x={-ICON / 2}
-                          y={-TILE / 2 - ICON / 2}
-                          width={ICON}
-                          height={ICON}
+                          className="ccb-pic"
+                          href={l.m.src}
+                          x={-R}
+                          y={-R}
+                          width={size}
+                          height={size}
                           preserveAspectRatio="xMidYMid meet"
-                          style={p.m.pixelArt ? { imageRendering: 'pixelated' } : undefined}
+                          style={l.m.pixelArt ? { imageRendering: 'pixelated' } : undefined}
                         />
                       </g>
                     </g>
@@ -629,23 +714,26 @@ export function CodiceCrewBand({
             ))}
 
             {interactive &&
-              placed.map((p) => (
+              lanes.map((l) => (
                 <rect
-                  key={`hit-${p.m.id}`}
+                  key={`hit-${l.m.id}`}
+                  ref={(el) => {
+                    (agentRefs.current[l.i] ||= { pos: null, rot: null, shadow: null, hit: null }).hit = el;
+                  }}
                   className="ccb-hit"
-                  x={p.x - (half + TILE_DEPTH.x) * p.scale}
-                  y={p.y - (TILE + 4) * p.scale}
-                  width={(TILE + TILE_DEPTH.x * 2) * p.scale}
-                  height={(TILE + 10) * p.scale}
-                  rx={14}
+                  x={(l.x0 + l.x1) / 2 - R}
+                  y={l.base - size}
+                  width={size}
+                  height={size}
+                  rx={size * 0.2}
                   role="button"
                   tabIndex={0}
-                  aria-label={`${p.m.name}: ${p.m.says}`}
-                  onClick={() => poke(p.i)}
+                  aria-label={`${l.m.name}: ${l.m.says}`}
+                  onClick={() => poke(l.i)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault();
-                      poke(p.i);
+                      poke(l.i);
                     }
                   }}
                 />
@@ -653,14 +741,10 @@ export function CodiceCrewBand({
           </svg>
 
           <div className="ccb-bubbles" aria-live="polite">
-            {placed.map((p) =>
-              talking === p.i ? (
-                <div
-                  key={p.m.id}
-                  className={`ccb-bubble${p.x > view.x + view.w * 0.72 ? ' is-left' : p.x < view.x + view.w * 0.2 ? ' is-right' : ''}`}
-                  style={{ left: pct(p.x, view.x, view.w), top: pct(p.y - (TILE + 10) * p.scale, view.y, view.h) }}
-                >
-                  {p.m.says}
+            {lanes.map((l) =>
+              talking === l.i ? (
+                <div key={l.m.id} ref={bubbleRef} className="ccb-bubble">
+                  {l.m.says}
                 </div>
               ) : null,
             )}
@@ -668,17 +752,17 @@ export function CodiceCrewBand({
         </div>
 
         <div className="ccb-doodles" aria-hidden="true">
-          {doodleList.map((d, k) => (
+          {doodleList.map((d, q) => (
             <div
-              key={k}
+              key={q}
               className="ccb-doodle"
               ref={(el) => {
-                doodleRefs.current[k] = el;
+                doodleRefs.current[q] = el;
               }}
               style={{ width: d.size, height: d.size, marginLeft: -d.size / 2, marginTop: -d.size / 2 }}
-              onPointerDown={() => popDoodle(k)}
+              onPointerDown={() => popDoodle(q)}
             >
-              <span className="ccb-doodle-in" style={{ '--d': `${tl.doodles + k * 70}ms` } as React.CSSProperties}>
+              <span className="ccb-doodle-in" style={{ '--d': `${tl.doodles + q * 70}ms` } as React.CSSProperties}>
                 <svg viewBox="-16 -16 32 32" width={d.size} height={d.size}>
                   <Doodle kind={d.kind} />
                 </svg>

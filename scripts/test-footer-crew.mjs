@@ -20,7 +20,7 @@ await build({
   logLevel: 'silent',
 });
 
-const { hash, clamp, layoutWord, seatPoint, lookAt, stepFloater, timeline } = await import(pathToFileURL(out).href);
+const { hash, clamp, layoutWord, letterAtX, makeAgent, pokeAgent, stepAgent, stepFloater, timeline } = await import(pathToFileURL(out).href);
 
 let passed = 0;
 let failed = 0;
@@ -63,19 +63,147 @@ test('layoutWord trata avances rotos como cero y tracking no finito como cero', 
   assert.equal(layoutWord([], 0, 200).width, 0);
 });
 
-test('seatPoint: top se sienta en la cara superior y front en el suelo', () => {
-  assert.deepEqual(seatPoint('top', 100, 60, 146, 0), { x: 130, y: -146 });
-  assert.deepEqual(seatPoint('front', 100, 60, 146, 0.5), { x: 160, y: 0 });
-  assert.equal(seatPoint('front', 0, 10, 100, NaN).x, 5);
+test('letterAtX devuelve la letra bajo x o la más cercana, y -1 sin letras', () => {
+  const xs = [0, 100, 250];
+  const ws = [90, 120, 80];
+  assert.equal(letterAtX(xs, ws, 50), 0);
+  assert.equal(letterAtX(xs, ws, 95), 0);
+  assert.equal(letterAtX(xs, ws, 99), 1);
+  assert.equal(letterAtX(xs, ws, 400), 2);
+  assert.equal(letterAtX(xs, ws, -30), 0);
+  assert.equal(letterAtX([], [], 5), -1);
+  assert.equal(letterAtX([0, 50], [0, 40], 10), 1, 'ignora letras sin ancho');
 });
 
-test('lookAt nunca pasa de max y se suaviza cerca del objetivo', () => {
-  const far = lookAt(0, 0, 1000, 0, 4, 200);
-  assert.ok(Math.abs(far.x - 4) < 1e-9 && far.y === 0);
-  const near = lookAt(0, 0, 20, 0, 4, 200);
-  assert.ok(near.x < 4 && near.x > 0);
-  assert.deepEqual(lookAt(5, 5, 5, 5, 4, 200), { x: 0, y: 0 });
-  assert.deepEqual(lookAt(0, 0, 10, 10, 0, 200), { x: 0, y: 0 });
+const opts = (over = {}) => ({ k: 1, radius: 48, rand: seqRand(), threat: null, onLand: () => {}, ...over });
+function seqRand() {
+  let n = 0.37;
+  return () => ((n = (n * 9301 + 49297) % 233280), n / 233280);
+}
+function run(a, seconds, o = opts(), dt = 1 / 60) {
+  for (let t = 0; t < seconds; t += dt) stepAgent(a, dt, t, o);
+  return a;
+}
+
+test('makeAgent empieza en mitad del tramo, aunque x0 y x1 vengan al revés', () => {
+  const a = makeAgent('walk', 300, 100, -146, 0.5);
+  assert.equal(a.x, 200);
+  assert.equal(a.x0, 100);
+  assert.equal(a.x1, 300);
+  assert.equal(a.yo, 0);
+  assert.ok(makeAgent('float', 0, 100, 0, 1).yo > 0);
+});
+
+test('walk: da saltitos, se queda en su tramo y avisa al caer sobre una letra', () => {
+  const a = makeAgent('walk', 100, 400, -146, 0.2);
+  const lands = [];
+  let maxYo = 0;
+  const o = opts({ onLand: (x) => lands.push(x) });
+  for (let t = 0, f = 0; t < 20; t += 1 / 60, f++) {
+    stepAgent(a, 1 / 60, t, o);
+    maxYo = Math.max(maxYo, a.yo);
+    assert.ok(a.x >= 100 - 1e-6 && a.x <= 400 + 1e-6, `x fuera del tramo: ${a.x}`);
+    assert.ok(a.yo >= 0);
+  }
+  assert.ok(lands.length >= 5, `solo ${lands.length} aterrizajes`);
+  assert.ok(maxYo > 20 && maxYo < 40, `altura del salto ${maxYo}`);
+  assert.ok(lands.every((x) => x >= 100 - 1e-6 && x <= 400 + 1e-6));
+});
+
+test('walk: el aplastamiento aparece al caer y se disipa', () => {
+  const a = makeAgent('walk', 100, 400, -146, 0.2);
+  let sawSquash = false;
+  for (let t = 0; t < 10; t += 1 / 60) {
+    stepAgent(a, 1 / 60, t, opts());
+    if (a.sq > 0.9) sawSquash = true;
+  }
+  assert.ok(sawSquash);
+  a.hold = 99;
+  run(a, 1);
+  assert.equal(a.sq, 0);
+});
+
+test('roll: avanza por el suelo (yo = 0) y gira a la vez que avanza', () => {
+  const a = makeAgent('roll', 100, 500, 0, 0.1);
+  a.wait = 0;
+  a.needTarget = true;
+  const x0 = a.x;
+  const r0 = a.rot;
+  a.needTarget = false;
+  a.tx = 480;
+  run(a, 2);
+  assert.ok(a.x > x0 + 50, 'avanzó');
+  assert.ok(a.rot > r0 + 90, 'giró');
+  assert.equal(a.yo, 0);
+  // gira lo que avanza: dx / radio en grados
+  const expected = ((a.x - x0) / 48) * (180 / Math.PI);
+  assert.ok(Math.abs(a.rot - r0 - expected) < 1, `giro ${a.rot - r0} vs ${expected}`);
+});
+
+test('float: se mantiene sobre la letra, a veces baja en picado y avisa al tocar', () => {
+  const a = makeAgent('float', 100, 500, -146, 0.3);
+  const lands = [];
+  let minYo = Infinity;
+  let maxYo = 0;
+  const o = opts({ onLand: (x) => lands.push(x) });
+  for (let t = 0; t < 30; t += 1 / 60) {
+    stepAgent(a, 1 / 60, t, o);
+    minYo = Math.min(minYo, a.yo);
+    maxYo = Math.max(maxYo, a.yo);
+    assert.ok(a.x >= 100 - 1 && a.x <= 500 + 1);
+  }
+  assert.ok(lands.length >= 2, `picados: ${lands.length}`);
+  assert.ok(minYo < 10, `punto más bajo ${minYo}`);
+  assert.ok(maxYo > 55 && maxYo < 100, `punto más alto ${maxYo}`);
+});
+
+test('swim: nada de un extremo a otro en ondas, siempre por encima de la letra', () => {
+  const a = makeAgent('swim', 100, 500, -146, 0.3);
+  const dirs = new Set();
+  for (let t = 0; t < 20; t += 1 / 60) {
+    stepAgent(a, 1 / 60, t, opts());
+    dirs.add(a.dir);
+    assert.ok(a.x >= 100 && a.x <= 500);
+    assert.ok(a.yo > 40 && a.yo < 100, `yo ${a.yo}`);
+  }
+  assert.equal(dirs.size, 2, 'da la vuelta en los extremos');
+});
+
+test('un clic hace saltar y voltear; mientras habla se queda quieto', () => {
+  const a = makeAgent('walk', 100, 400, -146, 0.2);
+  a.wait = 5;
+  pokeAgent(a, 1);
+  assert.ok(a.vy > 400, 'impulso de salto');
+  assert.equal(Math.abs(a.spin), 360);
+  assert.ok(a.hold > 2);
+  const x0 = a.x;
+  run(a, 2);
+  assert.equal(a.x, x0, 'no se desplaza mientras habla');
+  assert.equal(a.spin, 0, 'la voltereta termina');
+  const f = makeAgent('float', 100, 400, -146, 0.2);
+  const y0 = f.yo;
+  pokeAgent(f, 1);
+  assert.ok(f.yo > y0);
+});
+
+test('el puntero cerca asusta a uno que está en el suelo y lo aleja de él', () => {
+  const a = makeAgent('walk', 100, 500, -146, 0.2);
+  a.wait = 10;
+  a.x = 300;
+  const x0 = a.x;
+  let landed = 0;
+  const o = opts({ threat: { x: 330, y: -146 - 40 }, onLand: () => landed++ });
+  run(a, 1.2, o);
+  assert.ok(a.x < x0, 'huyó hacia la izquierda');
+  assert.ok(landed >= 1);
+});
+
+test('stepAgent tolera dt raro y no produce NaN', () => {
+  for (const mode of ['walk', 'roll', 'float', 'swim']) {
+    const a = makeAgent(mode, 100, 400, 0, 0.5);
+    for (const dt of [NaN, -1, 0, 10, 0.016]) stepAgent(a, dt, 1, opts());
+    for (const v of [a.x, a.yo, a.vy, a.rot, a.sq, a.spin]) assert.ok(Number.isFinite(v), `${mode} ${v}`);
+  }
 });
 
 const floater = (over = {}) => ({ x: 100, y: 100, vx: 0, vy: 0, rot: 0, vr: 0, fall: 20, phase: 0, pop: 0, ...over });
