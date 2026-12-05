@@ -52,6 +52,7 @@ const SkillsShPage = lazy(() =>
 const LandingWorkshopBackdrop = lazy(
   () => import('./components/hero/LandingWorkshopBackdrop')
 );
+const CodiceCrewBand = lazy(() => import('./components/footer/CodiceCrewBand'));
 
 // Datos de versiones anteriores (cuentas locales con contraseña, su sesión y copias de trabajo). Ya no se usan.
 const LEGACY_AUTH_KEYS = ['ai_skills_studio_users_v2', 'ai_skills_studio_session_v1'];
@@ -491,6 +492,10 @@ export function App() {
             </div>
           </div>
         </footer>
+
+        <Suspense fallback={null}>
+          <CodiceCrewBand />
+        </Suspense>
       </>
     );
   }
