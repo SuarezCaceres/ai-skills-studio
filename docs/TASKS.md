@@ -4,6 +4,7 @@
 > Las funcionalidades completas viven en `docs/features.json`; aquí van tareas operativas, deuda técnica y pasos manuales.
 
 ## En curso
+- [ ] **008 · Banda «Códice Studio» con logos de agentes en movimiento (`feat/footer-codice-crew`):** implementada y en revisión; falta suite Playwright en 4 anchos y PR · agente + humano
 - [ ] **Añadir `test-effects-page.mjs` a la tabla de suites de `docs/rules/testing.md`** (E2E e interfaz). No se tocó por ser `docs/rules/` (requiere permiso) · humano + agente
 - [ ] **005 · Guía vs. sin guía en la portada (`feat/005-guia-vs-sin-guia`, worktree `ai-skills-studio-005`):** rediseño en espejo (C8–C12) integrado sobre la 004; criterios C1–C12 en verde (`test-guide-showcase.mjs` 356/356) y `check.sh` completo en verde. Revisión `revisor`: APPROVE (importantes corregidos en `84a93f5`). Falta: rebase sobre `main` cuando se fusione el PR #32 y PR de 5 secciones con **squash** (`180a2a9` usa el tipo `test`) · agente + humano
 
@@ -23,7 +24,10 @@
   - [ ] Auditoría incremental de `feat/003-directorio-skills-sh` (`api/skills-sh.ts`, `skillsShService.ts`, `sync-skills-sh.yml`) · agente
 - [ ] **Siguiente funcionalidad prioritaria (`001`):** Ejecutar la skill `spec-plan-code` para `001-equipos-y-miembros` (tomando como base las decisiones de `docs/plans/PLAN_EQUIPOS.md`, Fase 5) · agente + humano
 - [ ] **Verificar alcance OAuth para equipos:** Comprobar con cuenta real de GitHub si el scope `public_repo` alcanza para invitar colaboradores, dar rol `admin` y aceptar invitaciones por API antes de cerrar el plan de `001-equipos-y-miembros` · humano + agente
-- [ ] **Integración de ramas en curso:** Revisar/fusionar PR #21 (`feat/codice-mejoras-y-limpieza`) y `feat/codice-clases-compartidas` en `testing`/`main` · humano
+- [ ] **Integración de ramas en curso:** Revisar/fusionar PR #21 (`feat/codice-mejoras-y-limpieza`) y `feat/codice-clases-compartidas` en `develop` (Git Flow; `testing` ya no existe) · humano
+- [ ] **Git Flow (ADR 0003) · primera promoción:** fusionar en `develop` el PR `chore/flujo-ramas-develop` y abrir después el PR de promoción `develop → main` (merge commit) · humano
+- [ ] **Git Flow · OAuth en la preview de `develop`:** añadir el dominio de la *preview* de la rama `develop` en Vercel a `ALLOWED_ORIGINS` y a la Redirect URI de una OAuth App, o aceptar que en la preview no se inicie sesión · humano
+- [ ] **Git Flow · ramas locales antiguas:** `feat/footer-codice-crew` nació de `main`; antes de su PR hay que hacer `git rebase origin/develop` y abrirlo con `--base develop` · agente + humano
 - [ ] **Paso manual externo (repo catálogo):** Actualizar `.github/workflows/codice-labeler.yml` en `codice-skills-catalog` para admitir `kind: class` (y `kind: team` al implementar `001`), según `docs/catalog-setup.md` · humano
 - [ ] **Calidad / Linter (`LINT_CMD`):** Evaluar si incorporar Biome o ESLint para activar `LINT_CMD` en `scripts/check.sh` (requiere aprobación antes de instalar dependencias; `api/github-oauth.ts` y `api/skills-sh.ts` ya están cubiertos en `TYPECHECK_CMD`) · humano + agente
 - [ ] **Presupuesto de bundle inicial (`vendor-react`):** Ajustar `manualChunks` en `vite.config.ts` (zona blindada, requiere autorización) para incluir `react-dom` completo en `vendor-react` y devolver el chunk `index-*.js` por debajo de `350 kB` (deuda preexistente detectada en la auditoría de `003`) · humano + agente

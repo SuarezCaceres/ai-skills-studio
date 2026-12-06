@@ -2,13 +2,24 @@
 
 Estas reglas son obligatorias para cualquier persona o agente de IA que trabaje en `ai-skills-studio` (Códice Studio) y **mandan sobre cualquier skill o instrucción de terceros**.
 
-## Flujo de ramas
-- **`main` (producción protegida):** despliega automáticamente en GitHub Pages y GitLab Pages. Está terminantemente prohibido hacer `push` directo, `merge` local o trabajar sobre `main`. Todo cambio entra únicamente por Pull Request revisado.
-- **`testing` (integración previa):** rama de estabilización e integración antes de promover cambios hacia `main`.
-- **Ramas de trabajo:**
+## Flujo de ramas (Git Flow · regla estricta)
+Modelo de ramas **Git Flow** con una rama de integración entre el trabajo y producción (ADR `0003`):
+
+```text
+feat/* · fix/* · chore/*  ──PR──▶  develop  ──PR de promoción──▶  main  ──▶  producción (Vercel)
+        ▲                            │
+        └──── nacen de develop ──────┘          hotfix/*  ◀── nace de main (solo emergencias)
+```
+
+- **`main` (producción):** es la rama de producción de Vercel (`https://codice-oauth.vercel.app`). Solo recibe **PRs de promoción desde `develop`** o PRs de `hotfix/*`. Prohibido hacer `push` directo, `merge` local, trabajar sobre ella o crear ramas de trabajo desde ella.
+- **`develop` (integración):** es la rama por defecto del repositorio. Recibe por PR todas las ramas de trabajo y se valida en su despliegue *preview* de Vercel antes de promoverla. Prohibido hacer `push` directo o `merge` local sobre ella.
+- **Ramas de trabajo:** **siempre** se crean desde `develop` actualizada (`git fetch origin && git switch -c <rama> origin/develop`) y su PR **siempre** apunta a `develop`:
   - `feat/NNN-nombre`: funcionalidades registradas con su identificador `NNN` en `docs/features.json`.
   - `feat/wt<N>-<modulo>`: ramas de subagentes o *git worktrees* paralelos coordinados por orquestación.
   - `fix/<descripcion>` y `chore/<descripcion>`: correcciones puntuales y mantenimiento técnico.
+- **Promoción `develop → main`:** un PR titulado `merge: promueve develop a main`, abierto solo cuando `./scripts/check.sh` pasa sobre `develop` y la *preview* de `develop` se ha revisado a mano. Se fusiona con **merge commit** (nunca *squash* ni *rebase*), para que `main` y `develop` no diverjan.
+- **`hotfix/<descripcion>` (única excepción):** solo para un fallo en producción que no puede esperar a la siguiente promoción. Nace de `main`, va por PR a `main` e, inmediatamente después, se abre un PR `main → develop` para no perder la corrección.
+- **Cumplimiento:** las protecciones de GitHub en `main` y `develop` exigen PR y prohíben `force push` y borrado, también para administradores. El hook `.githooks/pre-push` bloquea el push directo a ambas. Los bots tampoco son excepción: `sync-skills-sh.yml` publica el snapshot mediante un PR hacia `develop`.
 
 ## Propiedad disjunta en trabajo multi-agente (Zero-Conflict Architecture)
 - Cuando el `orquestador-general` delega tareas en varios subagentes o *worktrees* en paralelo, cada agente tiene **propiedad exclusiva** sobre los archivos que se le asignan explícitamente.
@@ -50,3 +61,4 @@ Estas reglas son obligatorias para cualquier persona o agente de IA que trabaje 
 <!-- El agente propone entradas aquí cuando el humano le corrige un error. Formato:
 - AAAA-MM-DD · Qué pasó → Qué hacer en su lugar. -->
 - 2026-11 · Colisiones al editar archivos troncales desde varios agentes → Respetar propiedad disjunta estricta y reservar `src/App.tsx` y `src/types/*` para la fase de contratos o integración del orquestador.
+- 2026-12-06 · Los PRs #27–#38 fueron directo a `main`, y la rama `testing` quedó 190 commits por detrás sin que nadie la usara → Toda rama nace de `origin/develop` y su PR apunta a `develop`; a `main` solo llega el PR de promoción (o un `hotfix/*`). Antes de abrir el PR, comprobar que la rama contiene `develop` actualizada con `git fetch origin && git merge-base --is-ancestor origin/develop HEAD` (si falla, `git rebase origin/develop`).

@@ -132,36 +132,34 @@ Cualquier persona con cuenta de GitHub puede registrar una skill pegando la URL 
 
 ---
 
-## 🌿 Estrategia de Ramas en Git
+## 🌿 Estrategia de Ramas en Git (Git Flow)
 
-El repositorio sigue un flujo estructurado de dos ramas para garantizar estabilidad en producción:
+El repositorio sigue **Git Flow** con una rama de integración entre el trabajo diario y producción. Es una regla estricta: la detallan `docs/rules/general.md` y el ADR `docs/decisions/0003-git-flow-con-rama-develop.md`.
 
-| Rama | Propósito | Despliegue Automático | Acceso |
+| Rama | Propósito | Despliegue | Acceso |
 | :--- | :--- | :---: | :--- |
-| **`main`** | **Rama Oficial de Producción.** Contiene el código estable y probado. | ✅ **Sí** (Despliega en GitLab Pages) | Protegida |
-| **`testing`** | **Rama de Pruebas y Experimentación.** Aquí se integran nuevas funciones antes de ir a producción. | ❌ No afecta producción | Libre para pruebas |
+| **`main`** | **Producción.** Solo recibe el PR de promoción desde `develop` o un `hotfix/*`. | ✅ Producción en Vercel | Protegida (solo PR) |
+| **`develop`** | **Integración y pruebas.** Rama por defecto; recibe todas las ramas de trabajo. | 🔍 *Preview* de Vercel | Protegida (solo PR) |
+| `feat/*` · `fix/*` · `chore/*` | Trabajo diario. Nacen de `develop` y vuelven a `develop` por PR. | 🔍 *Preview* por PR | Libre |
+| `hotfix/*` | Emergencias de producción. Nacen de `main`, van a `main` y se devuelven a `develop`. | — | Libre |
 
-### Flujo de Trabajo Recomendado:
+### Flujo de trabajo
 
 ```bash
-# 1. Posicionarse en la rama de pruebas para realizar experimentos
-git checkout testing
+# 1. Crear la rama SIEMPRE desde develop actualizada
+git fetch origin
+git switch -c feat/NNN-nombre origin/develop
 
-# 2. Realizar cambios y probar localmente
-npm run dev
+# 2. Trabajar y verificar
+./scripts/check.sh
 
-# 3. Compilar para verificar que no hay errores de TypeScript
-npm run build
+# 3. Publicar la rama y abrir el PR hacia develop
+git push -u origin feat/NNN-nombre
+gh pr create --base develop
 
-# 4. Guardar los cambios en la rama de pruebas
-git add .
-git commit -m "feat(modulo): descripcion del experimento"
-git push origin testing
-
-# 5. Cuando las pruebas sean satisfactorias, integrar a main para publicar
-git checkout main
-git merge testing
-git push origin main
+# 4. Promoción a producción (cuando develop está validada en su preview):
+#    PR de develop hacia main, fusionado con merge commit (nunca squash).
+gh pr create --base main --head develop --title "merge: promueve develop a main"
 ```
 
 ---
