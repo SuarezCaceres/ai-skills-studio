@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Bloquea el push directo a main/master. Los cambios llegan a main solo por PR.
+# Git Flow (docs/rules/general.md): main (producción) y develop (integración) solo reciben cambios por PR.
 while read -r _local_ref _local_sha remote_ref _remote_sha; do
   case "$remote_ref" in
-    refs/heads/main|refs/heads/master)
-      echo "✘ Push directo a ${remote_ref#refs/heads/} bloqueado. Trabaja en una rama y abre un PR."
+    refs/heads/main|refs/heads/master|refs/heads/develop)
+      echo "✘ Push directo a ${remote_ref#refs/heads/} bloqueado."
+      echo "  Crea tu rama desde develop (git switch -c <rama> origin/develop) y abre un PR hacia develop."
       exit 1
       ;;
   esac

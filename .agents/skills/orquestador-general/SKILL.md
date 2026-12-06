@@ -26,7 +26,7 @@ El agente principal actúa como **Orquestador General**: analiza primero el cód
 3. **Regla estricta:** ningún subagente paralelo edita `src/App.tsx` ni `src/types/*` por su cuenta.
 
 ### Fase 3 · Despacho Paralelo con Propiedad Disjunta (Zero-Conflict)
-1. Asigna a cada subagente (o worktree en rama `feat/wt<N>-<modulo>`) una **lista explícita y disjunta de archivos** bajo su propiedad exclusiva.
+1. Asigna a cada subagente (o worktree en rama `feat/wt<N>-<modulo>`, creada desde `origin/develop` o desde la rama de integración de la tarea, que a su vez nació de `develop`) una **lista explícita y disjunta de archivos** bajo su propiedad exclusiva.
 2. Indica en el prompt de cada subagente qué skill obligatoria debe seguir (`frontend-proyecto`, `backend-proyecto` o `pruebas-proyecto`) y los contratos fijados en Fase 2.
 3. **Prohibiciones a subagentes:** prohibido modificar cualquier archivo fuera de su lista asignada, leer `.env*`, o ejecutar `git commit`, `git checkout`, `git push` o `git reset` si comparten el mismo workspace.
 
@@ -35,7 +35,7 @@ El agente principal actúa como **Orquestador General**: analiza primero el cód
 2. Lanza un subagente limpio con la skill `revisor` para auditar el diff contra la spec, `docs/rules/*` y las fronteras de seguridad.
 3. Corrige todos los hallazgos bloqueantes y vuelve a validar con `./scripts/check.sh`.
 4. Actualiza `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md`.
-5. Redacta commits semánticos (Conventional Commits) y abre el PR siguiendo las **5 secciones obligatorias** de `.agents/skills/github-workflow-standards/SKILL.md`.
+5. Redacta commits semánticos (Conventional Commits) y abre el PR **hacia `develop`** (nunca hacia `main`) siguiendo las **5 secciones obligatorias** de `.agents/skills/github-workflow-standards/SKILL.md`.
 
 ## Tabla de Delegación
 

@@ -1,5 +1,8 @@
 name: Sync skills.sh fallback snapshot
 
+# Git Flow (docs/rules/general.md): el bot tampoco empuja directo a develop ni a main.
+# Publica el snapshot en una rama fija y mantiene un único PR abierto hacia develop.
+
 on:
   schedule:
     - cron: '0 */6 * * *'
@@ -7,10 +10,16 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: 'sync-skills-sh'
   cancel-in-progress: true
+
+env:
+  BASE_BRANCH: develop
+  SNAPSHOT_BRANCH: chore/skills-sh-snapshot
+  SNAPSHOT_FILE: public/data/skills-sh-snapshot.json
 
 jobs:
   sync:
@@ -18,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BASE_BRANCH }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -28,28 +39,63 @@ jobs:
         id: sync
         run: |
           node scripts/sync-skills-sh-snapshot.mjs
+          # Snapshot del PR pendiente, si existe: evita reescribir la rama con las mismas vistas.
+          git fetch --depth=1 origin "+refs/heads/$SNAPSHOT_BRANCH:refs/remotes/origin/$SNAPSHOT_BRANCH" 2>/dev/null || true
           node -e '
             const fs = require("node:fs");
             const { execFileSync } = require("node:child_process");
-            const target = "public/data/skills-sh-snapshot.json";
+            const target = process.env.SNAPSHOT_FILE;
+            const readAt = (rev) => {
+              try {
+                const raw = execFileSync("git", ["show", `${rev}:${target}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+                return JSON.parse(raw);
+              } catch {
+                return null;
+              }
+            };
             const next = JSON.parse(fs.readFileSync(target, "utf8"));
-            let prev = null;
-            try {
-              const rawPrev = execFileSync("git", ["show", `HEAD:${target}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-              prev = JSON.parse(rawPrev);
-            } catch {
-              prev = null;
-            }
-            const changed = !prev || JSON.stringify(prev.views) !== JSON.stringify(next.views);
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\n`);
-            console.log(`skills.sh snapshot views changed: ${changed}`);
+            const sameViews = (snap) => snap !== null && JSON.stringify(snap.views) === JSON.stringify(next.views);
+            const changed = !sameViews(readAt("HEAD"));
+            const pendingSame = sameViews(readAt(`origin/${process.env.SNAPSHOT_BRANCH}`));
+            const publish = changed && !pendingSame;
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `publish=${publish}\n`);
+            console.log(`views changed vs ${process.env.BASE_BRANCH}: ${changed} · same as pending PR: ${pendingSame}`);
           '
 
-      - name: Commit and push updated snapshot
-        if: steps.sync.outputs.changed == 'true'
+      - name: Publish snapshot as a PR to develop
+        if: steps.sync.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/skills-sh-snapshot.json
+          git switch -c "$SNAPSHOT_BRANCH"
+          git add "$SNAPSHOT_FILE"
           git commit -m "chore(skills-sh): refresh fallback snapshot"
-          git push
+          # La rama es del bot: se reconstruye siempre sobre develop actual.
+          git push --force origin "$SNAPSHOT_BRANCH"
+          open_pr="$(gh pr list --head "$SNAPSHOT_BRANCH" --base "$BASE_BRANCH" --state open --json number -q '.[0].number')"
+          if [ -n "$open_pr" ]; then
+            echo "PR #$open_pr actualizado."
+            exit 0
+          fi
+          cat > "$RUNNER_TEMP/pr-body.md" <<'EOF'
+          ## 📌 ¿Qué es este cambio?
+          Actualización automática de `public/data/skills-sh-snapshot.json` (vistas del directorio skills.sh).
+
+          ## 💡 ¿Por qué se hizo? (El Por Qué)
+          El snapshot es el respaldo que usa la app cuando el proxy `api/skills-sh.ts` no responde, y las vistas cambiaron.
+
+          ## 🎯 ¿Para qué sirve? (El Para Qué)
+          Mantiene el respaldo al día sin saltarse el flujo Git Flow: entra por `develop` y llega a `main` con la siguiente promoción.
+
+          ## 🛠️ ¿Cómo está construido? (El Cómo)
+          `.github/workflows/sync-skills-sh.yml` ejecuta `scripts/sync-skills-sh-snapshot.mjs` cada 6 h y reescribe esta rama sobre `develop`. Este PR se reutiliza mientras siga abierto.
+
+          ## 🧪 Checklist de Verificación
+          - [x] Solo cambia `public/data/skills-sh-snapshot.json`.
+          - [ ] Revisado y fusionado por una persona.
+          EOF
+          gh pr create --base "$BASE_BRANCH" --head "$SNAPSHOT_BRANCH" \
+            --title "chore(skills-sh): refresh fallback snapshot" \
+            --body-file "$RUNNER_TEMP/pr-body.md"

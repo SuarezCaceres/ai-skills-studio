@@ -114,6 +114,15 @@ feat: [Nombre Principal del Proyecto o Módulo] — [Subtítulo descriptivo y pr
 
 Para evitar colisiones entre agentes y ramas:
 
+0. **Git Flow con rama de integración `develop` (obligatorio, `docs/rules/general.md`):**
+   - Toda rama de trabajo (`feat/*`, `fix/*`, `chore/*`) nace de `develop` actualizada y su PR apunta a `develop`:
+     ```bash
+     git fetch origin && git switch -c feat/NNN-nombre origin/develop
+     gh pr create --base develop
+     ```
+   - `main` es producción. Solo recibe el PR de promoción `develop → main` (titulado `merge: promueve develop a main` y fusionado con **merge commit**, nunca *squash*) o un `hotfix/*` nacido de `main`, que después se devuelve a `develop` con un PR `main → develop`.
+   - Nunca push directo ni merge local en `main` ni en `develop`. Las protecciones de GitHub y `.githooks/pre-push` lo impiden.
+
 1. **Aislamiento Disjunto de Archivos:**
    - Si varios agentes trabajan en simultáneo, cada worktree/rama debe tener la propiedad exclusiva de sus archivos.
    - Ningún agente debe modificar archivos asignados a otro worktree en su misma fase.

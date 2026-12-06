@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-06 · Claude Code · `chore/flujo-ramas-develop`
+- **Hecho:** se adopta **Git Flow** con la rama de integración `develop` (ADR `0003`). Se crea `develop` desde `main` y se borra `testing`, que estaba 190 commits atrás y sin uso. La regla queda escrita en `docs/rules/general.md`, `AGENTS.md`, `README.md` y en las skills `spec-plan-code`, `orquestador-general`, `revisor` y `github-workflow-standards`. Los hooks `.githooks/pre-push` y `.claude/hooks/guard.sh` bloquean el push directo a `develop`. `sync-skills-sh.yml` ya no empuja a `main`: mantiene un PR `chore/skills-sh-snapshot → develop`. En GitHub, `develop` es la rama por defecto, `main` y `develop` quedan protegidas y se permite que Actions cree PRs.
+- **Verificación:** `./scripts/check.sh --rapido` (hook de commit).
+- **Pendiente:** fusionar este PR en `develop` y hacer la primera promoción a `main`; configurar OAuth para la preview de `develop`; rebasar `feat/footer-codice-crew` sobre `develop`.
+- **Problemas:** ninguno.
+
 ## 2026-12-05 · Claude Code · `feat/footer-codice-crew`
 - **Hecho:** nueva banda final de la portada (`src/components/footer/`: `CodiceCrewBand.tsx`, `codiceCrewBand.css`, `crewMath.ts`), montada con `React.lazy` justo debajo del `footer.closing` de `App.tsx` (el pie del kit mide 2 pantallas fijas, por eso no se anida dentro) y pegada a él con margen negativo. Adapta el componente «Doodle Crew Footer» de 21st.dev: la palabra gigante pasa a ser «CÓDICE STUDIO» y los personajes se sustituyen por los logos sueltos (sin recuadro) de `src/assets/ai-icons/`, cada uno con su movimiento por las letras: Claude Code y OpenCode dan saltitos por el borde, Codex rueda por el suelo delante, Gemini flota y se lanza en picado y DeepSeek nada en ondas. La letra sobre la que cae uno se hunde (Web Animations API), el puntero los asusta, un clic o Enter los hace saltar con voltereta y frase, y los garabatos pasan a símbolos de código en cian y pizarra. En móvil la palabra se parte en dos líneas; con `prefers-reduced-motion` los logos quedan quietos. Suite `scripts/test-footer-crew.mjs` (18 pruebas) en `check.sh --rapido`. `features.json` 008 en `revision`.
 - **Verificación:** `./scripts/check.sh --rapido` verde; build OK con chunk inicial por debajo de 350 kB y banda en chunk aparte de ~19 kB; comprobación manual con Playwright a 1440 y 390 px (sin desbordes ni errores de consola; clic y Enter abren el globo). No se ejecutó la suite E2E completa.
