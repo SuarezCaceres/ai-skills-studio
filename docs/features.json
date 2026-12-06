@@ -148,7 +148,7 @@
       "id": "008",
       "nombre": "banda-codice-crew-pie-portada",
       "spec": "docs/PROGRESS.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Pegada al pie de la portada aparece «CÓDICE STUDIO» en tinta gigante y, al entrar en pantalla, las letras se estampan una a una con el suelo, los logos sueltos de Claude Code, Codex, Gemini, DeepSeek y OpenCode y los garabatos de código", "pasa": true },
         { "id": "C2", "descripcion": "Los logos se mueven por las letras (saltitos, rodar por el suelo, picado y nado en ondas) y las letras se hunden al caer uno encima; el puntero los asusta, los garabatos huyen y revientan al pulsarlos, y cada logo se activa por clic o Enter con salto, voltereta y globo de diálogo en un botón accesible", "pasa": true },
