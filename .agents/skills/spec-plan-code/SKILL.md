@@ -25,7 +25,7 @@ description: Úsala para cualquier funcionalidad nueva o cambio grande en ai-ski
 5. **Detente y solicita la aprobación explícita de `plan.md`.**
 
 ## Fase 3 · Código
-1. Crea o sitúate en la rama `feat/NNN-nombre` y actualiza el estado en `docs/features.json` a `en_curso`.
+1. Crea la rama `feat/NNN-nombre` **desde `develop` actualizada** (`git fetch origin && git switch -c feat/NNN-nombre origin/develop`), o sitúate en ella si ya existe y nació de `develop`. Nunca la crees desde `main` (Git Flow, `docs/rules/general.md`). Después actualiza el estado en `docs/features.json` a `en_curso`.
 2. **Si el plan abarca múltiples áreas independientes:** usa la skill `orquestador-general`:
    - fija y verifica primero de forma secuencial los contratos compartidos en `src/types/*` y `src/App.tsx` con `npx tsc -b`;
    - despacha subagentes (o worktrees `feat/wt<N>-<modulo>`) asignando listas de archivos estrictamente disjuntas.
@@ -41,5 +41,5 @@ description: Úsala para cualquier funcionalidad nueva o cambio grande en ai-ski
 2. Ejecuta una auditoría independiente con la skill `revisor` (preferiblemente en un subagente limpio) y corrige cualquier hallazgo bloqueante.
 3. En `docs/features.json`, cambia `pasa: true` **únicamente** en los criterios cuya prueba automatizada pasa de verdad, y actualiza el estado a `revision`.
 4. Actualiza `docs/TASKS.md` y añade la entrada de cierre de sesión en `docs/PROGRESS.md`.
-5. Abre el Pull Request hacia `testing` (o hacia la rama base que indique el humano) redactando las **5 secciones obligatorias** de `.agents/skills/github-workflow-standards/SKILL.md`, enlazando `docs/specs/NNN-nombre/spec.md` y detallando qué prueba cubre cada criterio.
+5. Abre el Pull Request **hacia `develop`** (`gh pr create --base develop`), nunca hacia `main`. La promoción `develop → main` es un PR aparte que solo se abre con aprobación del humano. Redacta las **5 secciones obligatorias** de `.agents/skills/github-workflow-standards/SKILL.md`, enlazando `docs/specs/NNN-nombre/spec.md` y detallando qué prueba cubre cada criterio.
 6. Una vez que el humano integre el PR, actualiza el estado en `docs/features.json` a `hecho`.
