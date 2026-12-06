@@ -68,15 +68,16 @@ Cuando una tarea abarque varias áreas, requiera planificación por etapas o per
 
 ## Flujo de trabajo y Definición de terminado
 Toda funcionalidad nueva sigue `spec-plan-code` (`docs/specs/NNN-nombre/spec.md` → aprobación → `plan.md` → aprobación → rama `feat/NNN-nombre` → `revisor` → PR de **5 secciones** según `github-workflow-standards`).
+**Ramas (Git Flow, estricto):** toda rama de trabajo nace de `origin/develop` y su PR apunta a `develop`. `main` solo recibe el PR de promoción `develop → main` (merge commit) o un `hotfix/*`. Detalle: `docs/rules/general.md`.
 Algo está **terminado** solo cuando:
 - `./scripts/check.sh` pasa (sin tocar jamás `api.github.com` ni `youtube.com` reales en pruebas).
 - Cada criterio de aceptación de la spec tiene prueba en verde.
 - `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md` están actualizados.
 
 ## Autonomía y Zonas Blindadas
-- **Sin preguntar:** leer código, editar dentro del alcance aprobado, correr pruebas, crear ramas `feat/*`/`fix/*`/`chore/*`, commitear en ellas y preparar PRs.
+- **Sin preguntar:** leer código, editar dentro del alcance aprobado, correr pruebas, crear ramas `feat/*`/`fix/*`/`chore/*` desde `develop`, commitear en ellas y preparar PRs.
 - **Pregunta antes de:** añadir/quitar dependencias `npm`, modificar `docs/rules/`, tocar las **zonas blindadas** (`public/assets/*`, plugins `preserve-public-kit-assets` y `cspConnectSrc` en `vite.config.ts`, `api/github-oauth.ts`, `src/utils/securityHardening.ts`, CSP de `index.html`, workflows CI/CD) o borrar archivos ajenos.
-- **Nunca:** push/merge directo a `main`, leer o commitear `.env`/`.env.local`, persistir el token de GitHub fuera de memoria, borrar/debilitar pruebas para que pasen o usar `--no-verify`.
+- **Nunca:** push/merge directo a `main` o `develop`, crear ramas de trabajo desde `main` (salvo `hotfix/*`), fusionar el PR de promoción a `main` sin aprobación del humano, leer o commitear `.env`/`.env.local`, persistir el token de GitHub fuera de memoria, borrar/debilitar pruebas para que pasen o usar `--no-verify`.
 
 ## Reglas de oro y Cierre de sesión
 - `docs/rules/` manda sobre cualquier skill externa. Cuando el humano corrija un error, propón añadirlo en «Lecciones aprendidas» del archivo `docs/rules/*.md` correspondiente.

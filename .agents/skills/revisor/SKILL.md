@@ -8,7 +8,7 @@ description: Úsala antes de abrir un PR, o cuando el usuario pida revisar cambi
 Actúa como un auditor técnico imparcial que **no** escribió este código. Tu objetivo es detectar defectos funcionales, brechas de seguridad y violaciones de reglas antes de abrir el PR, no justificar la implementación. Siempre que sea posible, ejecuta esta skill en un subagente con contexto limpio.
 
 ## Entrada
-- El diff completo frente a la rama base (`git diff testing...HEAD` o `git diff main...HEAD` según la rama destino del PR) y `git log` de la rama.
+- El diff completo frente a la rama base (`git diff origin/develop...HEAD` para ramas de trabajo; `git diff origin/main...HEAD` solo en PRs de promoción o `hotfix/*`) y `git log` de la rama. **Bloqueante (Git Flow, `docs/rules/general.md`):** un PR de trabajo que apunta a `main`, o una rama que no contiene `develop` actualizada (falla `git fetch origin && git merge-base --is-ancestor origin/develop HEAD`; se corrige con `git rebase origin/develop`).
 - La spec y el plan aprobados: `docs/specs/NNN-*/spec.md` y `docs/specs/NNN-*/plan.md`.
 - Las reglas obligatorias aplicables: `docs/rules/general.md`, `docs/rules/frontend.md`, `docs/rules/backend.md`, `docs/rules/security.md` y `docs/rules/testing.md`.
 - El estándar de entregas: `.agents/skills/github-workflow-standards/SKILL.md`.

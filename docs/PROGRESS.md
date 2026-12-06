@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-06 · Claude Code · `chore/flujo-ramas-develop`
+- **Hecho:** se adopta **Git Flow** con la rama de integración `develop` (ADR `0003`). Se crea `develop` desde `main` y se borra `testing`, que estaba 190 commits atrás y sin uso. La regla queda escrita en `docs/rules/general.md`, `AGENTS.md`, `README.md` y en las skills `spec-plan-code`, `orquestador-general`, `revisor` y `github-workflow-standards`. Los hooks `.githooks/pre-push` y `.claude/hooks/guard.sh` bloquean el push directo a `develop`. `sync-skills-sh.yml` ya no empuja a `main`: mantiene un PR `chore/skills-sh-snapshot → develop`. En GitHub, `develop` es la rama por defecto, `main` y `develop` quedan protegidas y se permite que Actions cree PRs.
+- **Verificación:** `./scripts/check.sh --rapido` (hook de commit).
+- **Pendiente:** fusionar este PR en `develop` y hacer la primera promoción a `main`; configurar OAuth para la preview de `develop`; rebasar `feat/footer-codice-crew` sobre `develop`.
+- **Problemas:** ninguno.
+
 ## 2026-12-04 · Claude Code (`Orquestador General`) · `chore/integracion-seguridad-y-007`
 - **Hecho:** con 5 agentes en worktrees disjuntos, integrados en una sola rama:
   - **Seguridad, build y dev (`fix/security-build-dev`):** el plugin `strip-kit-html` quita ~110 HTML de laboratorio de `dist/assets/`; el middleware de desarrollo valida la ruta (403 ante `..`, `%2e%2e`, `%2f`, nulos); se retira `server.host: true`; cabecera `Content-Security-Policy: frame-ancestors 'none'` en `vercel.json` y en los servidores de Vite.
