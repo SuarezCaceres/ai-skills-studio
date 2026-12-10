@@ -3,6 +3,15 @@
 // Uso: node scripts/test-deploy-checks.mjs
 import assert from 'node:assert/strict';
 import { findEnvLeaks, ENV_FILES } from './ci-check-env.mjs';
+import {
+  checkSecurityHeaders,
+  classifyOauthPreflight,
+  classifySkillsShResponse,
+  isAllowedConsoleError,
+  isForbiddenHost,
+  isProductionHost,
+  summarize,
+} from './lib/deploy-checks.mjs';
 
 let passed = 0;
 let failed = 0;
@@ -43,6 +52,118 @@ test('detecta variables VITE_* con valor y nunca muestra el valor', () => {
 test('una VITE_* vacía no cuenta y el prefijo distingue mayúsculas', () => {
   const leaks = findEnvLeaks({ VITE_EMPTY: '', vite_lower: 'x', MY_VITE_X: 'x' }, () => false);
   assert.deepEqual(leaks, []);
+});
+
+console.log('deploy-checks · guardia de producción (C5)');
+
+test('isProductionHost reconoce los 3 alias de producción con o sin esquema, puerto o barra', () => {
+  for (const u of [
+    'https://codice-oauth.vercel.app',
+    'https://CODICE-OAUTH.vercel.app/api/skills-sh?mode=list',
+    'codice-oauth.vercel.app',
+    'https://codice-oauth.vercel.app:443/',
+    'https://codice-oauth.vercel.app./',
+    'https://user@codice-oauth-suarezcaceres-projects.vercel.app',
+    'https://codice-oauth-git-main-suarezcaceres-projects.vercel.app',
+  ]) {
+    assert.equal(isProductionHost(u), true, u);
+  }
+});
+
+test('isProductionHost deja pasar previews y localhost', () => {
+  for (const u of [
+    'https://codice-oauth-git-develop-suarezcaceres-projects.vercel.app',
+    'https://codice-oauth-abc123-suarezcaceres-projects.vercel.app/',
+    'http://localhost:4173',
+  ]) {
+    assert.equal(isProductionHost(u), false, u);
+  }
+});
+
+test('isProductionHost no se deja engañar por subdominios ni rutas que contienen el host', () => {
+  assert.equal(isProductionHost('https://codice-oauth.vercel.app.evil.test'), false);
+  assert.equal(isProductionHost('https://preview.test/codice-oauth.vercel.app'), false);
+});
+
+test('isProductionHost ante una URL vacía o ilegible responde true (no lanzar la carga)', () => {
+  for (const u of ['', '   ', null, undefined, 'https://', '://nada']) {
+    assert.equal(isProductionHost(u), true, String(u));
+  }
+});
+
+test('isForbiddenHost corta GitHub, YouTube y Gemini con sus subdominios', () => {
+  assert.equal(isForbiddenHost('https://api.github.com/repos/x/y/issues'), true);
+  assert.equal(isForbiddenHost('https://avatars.githubusercontent.com/u/1'), false);
+  assert.equal(isForbiddenHost('https://www.youtube-nocookie.com/embed/abc'), true);
+  assert.equal(isForbiddenHost('https://generativelanguage.googleapis.com/v1'), true);
+  assert.equal(isForbiddenHost('https://notgithub.com/'), false);
+  assert.equal(isForbiddenHost('https://codice-oauth.vercel.app/'), false);
+});
+
+console.log('deploy-checks · smoke (C4)');
+
+test('checkSecurityHeaders acepta las cabeceras de producción (Headers u objeto, sin distinguir mayúsculas)', () => {
+  const plain = {
+    'X-Frame-Options': 'deny',
+    'Content-Security-Policy': "frame-ancestors 'none'",
+    'X-Content-Type-Options': 'nosniff',
+  };
+  assert.deepEqual(checkSecurityHeaders(plain), []);
+  assert.deepEqual(checkSecurityHeaders(new Headers(plain)), []);
+});
+
+test('checkSecurityHeaders informa de cada cabecera ausente o débil', () => {
+  const problems = checkSecurityHeaders({
+    'X-Frame-Options': 'SAMEORIGIN',
+    'Content-Security-Policy': "frame-ancestors 'self'",
+  });
+  assert.equal(problems.length, 3);
+  assert.match(problems[0], /SAMEORIGIN/);
+  assert.match(problems[1], /frame-ancestors/);
+  assert.match(problems[2], /nada/);
+});
+
+test('classifySkillsShResponse: 200 con skills es ok y 200 sin lista falla', () => {
+  assert.equal(classifySkillsShResponse(200, 'application/json; charset=utf-8', { skills: [{}, {}] }).level, 'ok');
+  assert.equal(classifySkillsShResponse(200, 'application/json', { items: [] }).level, 'fail');
+});
+
+test('classifySkillsShResponse: 403 de origen y 502 de skills.sh son aviso, no fallo', () => {
+  const forbidden = classifySkillsShResponse(403, 'application/json', { error: 'origin_not_allowed' });
+  assert.equal(forbidden.level, 'warn');
+  assert.match(forbidden.reason, /ALLOWED_ORIGINS/);
+  const upstream = classifySkillsShResponse(502, 'application/json', { error: 'upstream_unavailable' });
+  assert.equal(upstream.level, 'warn');
+  assert.match(upstream.reason, /terceros/);
+});
+
+test('classifySkillsShResponse: otros 5xx, 400, 403 distintos y HTML fallan', () => {
+  assert.equal(classifySkillsShResponse(500, 'application/json', { error: 'boom' }).level, 'fail');
+  assert.equal(classifySkillsShResponse(504, 'application/json', null).level, 'fail');
+  assert.equal(classifySkillsShResponse(502, 'application/json', { error: 'otra_cosa' }).level, 'fail');
+  assert.equal(classifySkillsShResponse(400, 'application/json', { error: 'invalid_mode' }).level, 'fail');
+  assert.equal(classifySkillsShResponse(403, 'application/json', { error: 'forbidden' }).level, 'fail');
+  const html = classifySkillsShResponse(200, 'text/html', null);
+  assert.equal(html.level, 'fail');
+  assert.match(html.reason, /sin JSON/);
+});
+
+test('classifyOauthPreflight solo acepta 403', () => {
+  assert.equal(classifyOauthPreflight(403).level, 'ok');
+  for (const s of [200, 204, 404, 405, 500]) assert.equal(classifyOauthPreflight(s).level, 'fail', String(s));
+});
+
+test('isAllowedConsoleError tolera la barra de Vercel y los cortes a hosts prohibidos, nada más', () => {
+  assert.equal(isAllowedConsoleError("Refused to load the script 'https://vercel.live/_next-live/feedback/feedback.js'"), true);
+  assert.equal(isAllowedConsoleError('Failed to load resource: net::ERR_FAILED https://api.github.com/repos/x'), true);
+  assert.equal(isAllowedConsoleError('Failed to load resource: net::ERR_FAILED https://cdn.example.com/x.js'), false);
+  assert.equal(isAllowedConsoleError('pageerror: Cannot read properties of undefined'), false);
+  assert.equal(isAllowedConsoleError(''), false);
+});
+
+test('summarize: los avisos no hacen fallar y un solo fallo sí', () => {
+  assert.deepEqual(summarize([{ level: 'ok' }, { level: 'warn' }]), { ok: true, failed: 0, warned: 1, total: 2 });
+  assert.equal(summarize([{ level: 'ok' }, { level: 'fail' }]).ok, false);
 });
 
 console.log(`\n${passed} pruebas correctas, ${failed} fallidas`);

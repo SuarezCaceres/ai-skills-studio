@@ -1,0 +1,54 @@
+name: Smoke tras desplegar
+
+# Spec 009 · C4. Cuando Vercel informa a GitHub de un despliegue terminado con éxito
+# (preview o producción), comprueba la URL real en SOLO LECTURA con scripts/smoke-deploy.mjs:
+# sin login, sin publicar y cortando cualquier petición a GitHub o YouTube.
+
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke-${{ github.event.deployment.id }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: smoke (${{ github.event.deployment_status.environment }})
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Se pasa por variable (no interpolado en el shell) para no ejecutar nada que venga en el evento.
+      TARGET_URL: ${{ github.event.deployment_status.environment_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Caché de navegadores de Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Instalar Chromium y dependencias del sistema
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke de solo lectura
+        run: |
+          if [ -z "$TARGET_URL" ]; then
+            echo "✘ El evento no trae environment_url; no hay URL que comprobar."
+            exit 1
+          fi
+          node scripts/smoke-deploy.mjs "$TARGET_URL"
