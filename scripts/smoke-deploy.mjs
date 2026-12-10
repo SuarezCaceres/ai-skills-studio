@@ -122,11 +122,13 @@ console.log(
 );
 
 if (process.env.GITHUB_STEP_SUMMARY) {
-  const icon = { ok: '✅', warn: '⚠️', fail: '❌' };
-  const rows = results.map((r) => `| ${icon[r.level]} | ${r.name} | ${r.reason.replace(/\|/g, '\\|')} |`).join('\n');
+  // Solo texto propio (nombre fijo y estado): el detalle puede traer texto de la página remota
+  // (errores de consola, cuerpos de respuesta) y se queda en el log del paso, no en el resumen.
+  const label = { ok: '✅ correcta', warn: '⚠️ aviso', fail: '❌ fallo' };
+  const rows = results.map((r) => `| ${r.name} | ${label[r.level]} |`).join('\n');
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `### Smoke de ${origin}\n\n| | Comprobación | Resultado |\n|---|---|---|\n${rows}\n`
+    `### Smoke de solo lectura\n\n| Comprobación | Estado |\n|---|---|\n${rows}\n\nEl detalle de cada comprobación está en el log del paso «Smoke de solo lectura».\n`
   );
 }
 process.exit(summary.ok ? 0 : 1);
