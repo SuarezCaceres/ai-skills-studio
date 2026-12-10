@@ -89,3 +89,35 @@ jobs:
           path: shots/
           if-no-files-found: ignore
           retention-days: 7
+
+  lighthouse:
+    name: lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Entorno sin credenciales
+        run: node scripts/ci-check-env.mjs
+
+      - name: Build de producción
+        run: npm run build
+
+      # Portada en perfil móvil, mediana de 3 ejecuciones; presupuesto en lighthouserc.json.
+      # Los informes se guardan como artefacto, nunca en el almacenamiento público de Lighthouse.
+      - name: Lighthouse con presupuesto
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false

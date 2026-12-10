@@ -46,3 +46,6 @@ Thumbs.db
 
 # Vercel CLI
 .vercel/
+
+# Informes locales de Lighthouse CI (spec 009)
+.lighthouseci/
