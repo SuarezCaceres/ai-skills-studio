@@ -19,7 +19,7 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 | Nivel | Dónde corre | Qué valida |
 |---|---|---|
 | **CI de PR** | GitHub Actions, `.github/workflows/ci.yml`, en cada PR hacia `develop`/`main` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), job `e2e` (`check.sh --e2e`) y job `lighthouse` (portada móvil con presupuesto en `lighthouserc.json`). Los tres son checks obligatorios. |
-| **Smoke tras desplegar** | `smoke-deploy.yml`, con cada `deployment_status: success` de Vercel; en local `node scripts/smoke-deploy.mjs <url>` | Portada 200, cabeceras de seguridad, SPA montada, consola limpia, `api/skills-sh` sin 5xx propios y CORS de `api/github-oauth`. |
+| **Smoke tras desplegar** | `smoke-deploy.yml`, con cada `repository_dispatch` `vercel.deployment.success` que envía Vercel (el workflow debe estar en `develop`); en local `node scripts/smoke-deploy.mjs <url>` | Portada 200, cabeceras de seguridad, SPA montada, consola limpia, `api/skills-sh` sin 5xx propios y CORS de `api/github-oauth`. |
 | **Carga** | `load-test.yml`, solo a mano; k6 con `scripts/load/api-load.js` | Latencia p95, 5xx y aprovechamiento de la caché del CDN en `api/*` de una preview. |
 | **Dependencias y código** | Dependabot (`.github/dependabot.yml`) y `codeql.yml` | Actualizaciones semanales hacia `develop` y análisis estático de seguridad. |
 

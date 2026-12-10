@@ -1,29 +1,36 @@
 name: Smoke tras desplegar
 
-# Spec 009 · C4. Cuando Vercel informa a GitHub de un despliegue terminado con éxito
-# (preview o producción), comprueba la URL real en SOLO LECTURA con scripts/smoke-deploy.mjs:
-# sin login, sin publicar y cortando cualquier petición a GitHub o YouTube.
+# Spec 009 · C4. Cuando Vercel termina con éxito un despliegue (preview o producción) envía a GitHub
+# el evento `repository_dispatch` de tipo `vercel.deployment.success`, y este workflow comprueba la
+# URL real en SOLO LECTURA con scripts/smoke-deploy.mjs: sin login, sin publicar y cortando cualquier
+# petición a GitHub o YouTube.
+#
+# Vercel ya no crea GitHub Deployments en este repo, así que `deployment_status` nunca llegaría.
+# GitHub solo dispara `repository_dispatch` con el workflow de la rama por defecto (develop).
 
 on:
-  deployment_status:
+  repository_dispatch:
+    types: [vercel.deployment.success]
 
 permissions:
   contents: read
 
 concurrency:
-  group: smoke-${{ github.event.deployment.id }}
+  group: smoke-${{ github.event.client_payload.url }}
   cancel-in-progress: true
 
 jobs:
   smoke:
-    name: smoke (${{ github.event.deployment_status.environment }})
-    if: github.event.deployment_status.state == 'success'
+    name: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      # Se pasa por variable (no interpolado en el shell) para no ejecutar nada que venga en el evento.
-      TARGET_URL: ${{ github.event.deployment_status.environment_url }}
+      # Se pasan por variable (no interpolados en el shell) para no ejecutar nada que venga en el evento.
+      TARGET_URL: ${{ github.event.client_payload.url }}
+      DEPLOYED_SHA: ${{ github.event.client_payload.git.sha }}
     steps:
+      # Se usa el smoke de develop (rama por defecto), no el del commit desplegado: lo que se prueba es
+      # el sitio, y así también se comprueban despliegues de ramas que aún no tienen el script.
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -48,7 +55,12 @@ jobs:
       - name: Smoke de solo lectura
         run: |
           if [ -z "$TARGET_URL" ]; then
-            echo "✘ El evento no trae environment_url; no hay URL que comprobar."
+            echo "✘ El evento no trae client_payload.url; no hay URL que comprobar."
             exit 1
           fi
-          node scripts/smoke-deploy.mjs "$TARGET_URL"
+          case "$TARGET_URL" in
+            https://*) url="$TARGET_URL" ;;
+            *) url="https://$TARGET_URL" ;;
+          esac
+          echo "Despliegue del commit ${DEPLOYED_SHA:-desconocido}"
+          node scripts/smoke-deploy.mjs "$url"
