@@ -10,7 +10,7 @@
     "test": "node scripts/test-interfaces-playwright.mjs && node scripts/test-interactions-playwright.mjs && node scripts/test-catalog-install-translate.mjs && node scripts/test-skill-upload.mjs && node scripts/test-catalog-integration.mjs && node scripts/test-lessons-store.mjs && node scripts/test-lesson-sharing.mjs && node scripts/test-lesson-sharing-service.mjs && node scripts/test-component-assignments.mjs && node scripts/test-components-page.mjs && node scripts/test-components-assign.mjs && node scripts/test-lessons.mjs && node scripts/test-lessons-share.mjs && node scripts/test-guide-showcase.mjs"
   },
   "dependencies": {
-    "lucide-react": "^0.475.0",
+    "lucide-react": "^1.89.0",
     "motion": "^14.14.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
