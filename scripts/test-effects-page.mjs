@@ -282,8 +282,12 @@ const countText = (page) =>
   });
 const countSum = (text) => (text ?? '').split('|').reduce((sum, part) => sum + (Number(part.replace(/[^\d]/g, '')) || 0), 0);
 
-/** Espera a que una lectura deje de cambiar durante `quietMs` (fin de una animación). Devuelve el valor o `null`. */
-async function waitStable(read, { quietMs = 800, maxMs = 15000 } = {}) {
+/**
+ * Espera a que una lectura deje de cambiar durante `quietMs` (fin de una animación). Devuelve el valor o `null`.
+ * El tope es de 30 s: en los runners de GitHub, sin GPU, el Typewriter escribe ~4 veces más lento que en local
+ * (82 letras ≈ 15 s) y con 15 s la espera se agotaba justo antes de terminar.
+ */
+async function waitStable(read, { quietMs = 800, maxMs = 30000 } = {}) {
   const start = Date.now();
   let last = await read();
   let since = Date.now();

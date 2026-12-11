@@ -2,6 +2,7 @@
 # Sensor principal del harness: lint + tipos + pruebas.
 # Uso:  ./scripts/check.sh            → verificación completa
 #       ./scripts/check.sh --rapido   → sin E2E (lo usa el hook pre-commit)
+#       ./scripts/check.sh --e2e      → solo E2E (lo usa el job `e2e` del CI)
 # Sale con código distinto de 0 si algo falla.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -9,13 +10,17 @@ cd "$(dirname "$0")/.."
 # ── Sensores del proyecto (Códice Studio / ai-skills-studio) ───────────────
 LINT_CMD=""          # Pendiente: evaluar Biome/ESLint en docs/TASKS.md
 TYPECHECK_CMD="npx tsc -b && npx tsc --noEmit --strict --skipLibCheck --target ES2022 --module ESNext --lib ES2022,DOM api/github-oauth.ts api/skills-sh.ts"
-TEST_UNIT_CMD="node scripts/test-catalog-install-translate.mjs && node scripts/test-lessons-store.mjs && node scripts/test-lesson-sharing.mjs && node scripts/test-component-assignments.mjs && node scripts/test-skills-sh-proxy.mjs && node scripts/test-security-auth.mjs && node scripts/test-footer-crew.mjs"
+TEST_UNIT_CMD="node scripts/test-catalog-install-translate.mjs && node scripts/test-lessons-store.mjs && node scripts/test-lesson-sharing.mjs && node scripts/test-component-assignments.mjs && node scripts/test-skills-sh-proxy.mjs && node scripts/test-security-auth.mjs && node scripts/test-footer-crew.mjs && node scripts/test-deploy-checks.mjs"
 TEST_INT_CMD="node scripts/test-skill-upload.mjs && node scripts/test-lesson-sharing-service.mjs && node scripts/test-skills-sh-service.mjs && node scripts/test-security-data.mjs"
-TEST_E2E_CMD="npm run build && node scripts/test-interfaces-playwright.mjs && node scripts/test-interactions-playwright.mjs && node scripts/test-catalog-integration.mjs && node scripts/test-components-page.mjs && node scripts/test-components-assign.mjs && node scripts/test-lessons.mjs && node scripts/test-lessons-share.mjs && node scripts/test-skills-sh-page.mjs && node scripts/test-guide-showcase.mjs && node scripts/test-effects-page.mjs && node scripts/test-pages-page.mjs && node scripts/test-security-build.mjs"
+TEST_E2E_CMD="npm run build && node scripts/test-interfaces-playwright.mjs && node scripts/test-interactions-playwright.mjs && node scripts/test-catalog-integration.mjs && node scripts/test-components-page.mjs && node scripts/test-components-assign.mjs && node scripts/test-lessons.mjs && node scripts/test-lessons-share.mjs && node scripts/test-skills-sh-page.mjs && node scripts/test-guide-showcase.mjs && node scripts/test-effects-page.mjs && node scripts/test-pages-page.mjs && node scripts/test-security-build.mjs && node scripts/test-a11y-axe.mjs"
 # ───────────────────────────────────────────────────────────────────────────
 
 RAPIDO=false
-[ "${1:-}" = "--rapido" ] && RAPIDO=true
+SOLO_E2E=false
+case "${1:-}" in
+  --rapido) RAPIDO=true ;;
+  --e2e) SOLO_E2E=true ;;
+esac
 
 fallos=0
 sin_configurar=0
@@ -36,10 +41,12 @@ run() {
   fi
 }
 
-run "Lint"        "$LINT_CMD"
-run "Tipos"       "$TYPECHECK_CMD"
-run "Unitarias"   "$TEST_UNIT_CMD"
-run "Integración" "$TEST_INT_CMD"
+if [ "$SOLO_E2E" = false ]; then
+  run "Lint"        "$LINT_CMD"
+  run "Tipos"       "$TYPECHECK_CMD"
+  run "Unitarias"   "$TEST_UNIT_CMD"
+  run "Integración" "$TEST_INT_CMD"
+fi
 if [ "$RAPIDO" = false ]; then
   run "E2E" "$TEST_E2E_CMD"
 fi

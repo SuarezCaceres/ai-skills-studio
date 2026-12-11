@@ -13,7 +13,7 @@ Detalle: `docs/project/PROJECT.md` · Arquitectura: `docs/project/ARCHITECTURE.m
 src/              SPA en React 19 + TS + Tailwind v4 (componentes, hooks, services, types, ui-kit)
 public/assets/    kit editorial estático tasteskill 2.5.1 (ZONA BLINDADA: no mover ni importar en TS)
 api/              función serverless de Vercel (`github-oauth.ts`: único lugar con client secret)
-scripts/          sensor `check.sh`, 13 suites de prueba (Node + Playwright), fixtures y miniaturas
+scripts/          sensor `check.sh`, 25 suites de prueba (12 Node + 13 Playwright), smoke, carga k6, fixtures y miniaturas
 docs/             contexto, stack, reglas, specs, ADRs, `catalog-setup.md`, `features.json`, progreso
 .agents/skills/   skills del proyecto (Claude Code las ve vía `.claude/skills`)
 ```
@@ -60,8 +60,12 @@ Cuando una tarea abarque varias áreas, requiera planificación por etapas o per
 | Acción | Comando |
 |--------|---------|
 | Preparar entorno y hooks | `./init.sh` |
-| Verificación rápida (tipos + 6 suites Node, ~8 s) | `./scripts/check.sh --rapido` |
-| Verificación completa (+ build + 7 suites Playwright) | `./scripts/check.sh` |
+| Verificación rápida (tipos + 12 suites Node, ~10 s) | `./scripts/check.sh --rapido` |
+| Verificación completa (+ build + 13 suites Playwright) | `./scripts/check.sh` |
+| Solo E2E (lo usa el job `e2e` del CI) | `./scripts/check.sh --e2e` |
+| Smoke de solo lectura contra un despliegue | `node scripts/smoke-deploy.mjs <url>` |
+| Prueba de carga de `api/*` (solo previews; Actions → «Prueba de carga (api)») | `k6 run -e TARGET_URL=<url> scripts/load/api-load.js` |
+| Regenerar la línea base de accesibilidad (revisar el diff) | `node scripts/test-a11y-axe.mjs --actualizar-linea-base` |
 | Servidor de desarrollo (OAuth requiere `:5173`) | `npm run dev` |
 | Build de producción (`tsc -b && vite build`) | `npm run build` |
 | Regenerar miniaturas del kit UI (`≤ 40 KB`) | `node scripts/capture-components.mjs` |
@@ -70,7 +74,7 @@ Cuando una tarea abarque varias áreas, requiera planificación por etapas o per
 Toda funcionalidad nueva sigue `spec-plan-code` (`docs/specs/NNN-nombre/spec.md` → aprobación → `plan.md` → aprobación → rama `feat/NNN-nombre` → `revisor` → PR de **5 secciones** según `github-workflow-standards`).
 **Ramas (Git Flow, estricto):** toda rama de trabajo nace de `origin/develop` y su PR apunta a `develop`. `main` solo recibe el PR de promoción `develop → main` (merge commit) o un `hotfix/*`. Detalle: `docs/rules/general.md`.
 Algo está **terminado** solo cuando:
-- `./scripts/check.sh` pasa (sin tocar jamás `api.github.com` ni `youtube.com` reales en pruebas).
+- `./scripts/check.sh` pasa (sin tocar jamás `api.github.com` ni `youtube.com` reales en pruebas) y el CI del PR (`rapido`, `e2e`, `lighthouse`) está en verde.
 - Cada criterio de aceptación de la spec tiene prueba en verde.
 - `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md` están actualizados.
 

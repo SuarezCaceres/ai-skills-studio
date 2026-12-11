@@ -11,6 +11,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # Para lanzar ci.yml sobre la rama del snapshot (ver el último paso).
+  actions: write
 
 concurrency:
   group: 'sync-skills-sh'
@@ -33,7 +35,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Sync snapshot and check meaningful diff
         id: sync
@@ -99,3 +101,12 @@ jobs:
           gh pr create --base "$BASE_BRANCH" --head "$SNAPSHOT_BRANCH" \
             --title "chore(skills-sh): refresh fallback snapshot" \
             --body-file "$RUNNER_TEMP/pr-body.md"
+
+      # GitHub no dispara workflows con eventos creados por GITHUB_TOKEN (el push y el PR de arriba), así que
+      # el PR del snapshot nunca tendría los checks obligatorios `rapido`, `e2e` y `lighthouse` (spec 009, C3).
+      # `workflow_dispatch` sí se permite con GITHUB_TOKEN: los checks quedan en el commit de la rama y cuentan para el PR.
+      - name: Lanzar el CI sobre la rama del snapshot
+        if: steps.sync.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref "$SNAPSHOT_BRANCH"

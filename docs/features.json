@@ -148,12 +148,29 @@
       "id": "008",
       "nombre": "banda-codice-crew-pie-portada",
       "spec": "docs/PROGRESS.md",
-      "estado": "revision",
+      "estado": "hecho",
       "criterios": [
         { "id": "C1", "descripcion": "Pegada al pie de la portada aparece «CÓDICE STUDIO» en tinta gigante y, al entrar en pantalla, las letras se estampan una a una con el suelo, los logos sueltos de Claude Code, Codex, Gemini, DeepSeek y OpenCode y los garabatos de código", "pasa": true },
         { "id": "C2", "descripcion": "Los logos se mueven por las letras (saltitos, rodar por el suelo, picado y nado en ondas) y las letras se hunden al caer uno encima; el puntero los asusta, los garabatos huyen y revientan al pulsarlos, y cada logo se activa por clic o Enter con salto, voltereta y globo de diálogo en un botón accesible", "pasa": true },
         { "id": "C3", "descripcion": "Paleta carbón + cian #0ea5e9 sin naranja, violeta ni emojis; respeta prefers-reduced-motion y en 390 px la palabra se parte en dos líneas sin desbordes horizontales", "pasa": true },
         { "id": "C4", "descripcion": "Sin dependencias nuevas, componente en chunk diferido (19 kB) y chunk inicial < 350 kB; las funciones puras y el movimiento de los agentes (crewMath.ts) tienen 18 pruebas en test-footer-crew.mjs dentro de check.sh --rapido", "pasa": true }
+      ]
+    },
+    {
+      "id": "009",
+      "nombre": "ci-y-pruebas-de-entorno",
+      "spec": "docs/specs/009-ci-y-pruebas-de-entorno/spec.md",
+      "estado": "revision",
+      "criterios": [
+        { "id": "C1", "descripcion": "CI rápido: en cada PR hacia develop/main (y push a develop) GitHub Actions ejecuta tipos, unitarias e integración (check.sh --rapido) más npm audit --omit=dev --audit-level=high, y queda en rojo si algo falla", "pasa": true },
+        { "id": "C2", "descripcion": "CI E2E: job aparte con npm run build y las 12 suites Playwright de check.sh en Chromium; sube shots/ si falla; sin tráfico a GitHub ni YouTube reales y sin variables VITE_* en CI (comprobado antes de construir)", "pasa": true },
+        { "id": "C3", "descripcion": "Las protecciones de develop y main exigen los checks de C1 y C2 en verde para fusionar", "pasa": true },
+        { "id": "C4", "descripcion": "Smoke tras desplegar: con repository_dispatch vercel.deployment.success, scripts/smoke-deploy.mjs comprueba en solo lectura / 200 y SPA montada, cabeceras de seguridad, consola sin errores fuera de la lista blanca, /api/skills-sh sin 5xx y OPTIONS /api/github-oauth con origen ajeno = 403; nunca inicia sesión", "pasa": false },
+        { "id": "C5", "descripcion": "Carga: scripts/load/api-load.js (k6) en workflow manual que rechaza el host de producción; escenarios de skills-sh cacheable y de rechazos locales; umbrales p95 < 1000 ms, 5xx < 1 % y ≥ 80 % de caché en el escenario cacheable; nunca llama a github.com", "pasa": true },
+        { "id": "C6", "descripcion": "Lighthouse en CI sobre la portada del build (perfil móvil) con presupuesto basado en la medición actual; falla si el PR empeora", "pasa": true },
+        { "id": "C7", "descripcion": "Suite axe-core en portada, Catálogo, Componentes, Páginas y Clases a 1440 y 390 px; falla ante violaciones serious/critical nuevas respecto de la línea base versionada", "pasa": true },
+        { "id": "C8", "descripcion": "Dependabot semanal (npm y GitHub Actions) con PRs hacia develop y CodeQL JavaScript/TypeScript en PRs y semanal", "pasa": true },
+        { "id": "C9", "descripcion": "docs/rules/testing.md, AGENTS.md y ADR 0004 documentan los niveles nuevos, sus comandos, la regla de solo lectura y la decisión de no aislar el staging", "pasa": true }
       ]
     }
   ]

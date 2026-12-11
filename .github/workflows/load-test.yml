@@ -1,0 +1,85 @@
+name: Prueba de carga (api)
+
+# Spec 009 · C5. Se lanza a mano (Actions → «Prueba de carga (api)» → Run workflow).
+# Solo contra el alias de rama de una preview (nunca main) o localhost: aborta antes de enviar nada si no.
+# Escenarios y umbrales en scripts/load/api-load.js.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'URL del despliegue (nunca producción)'
+        required: true
+        default: 'https://codice-oauth-git-develop-suarezcaceres-projects.vercel.app'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test
+  cancel-in-progress: false
+
+jobs:
+  load:
+    name: k6
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TARGET_URL: ${{ inputs.target_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Rechazar producción y URLs no permitidas
+        run: |
+          node --input-type=module -e '
+            const { isAllowedLoadTarget } = await import("./scripts/lib/deploy-checks.mjs");
+            if (!isAllowedLoadTarget(process.env.TARGET_URL)) {
+              console.error(`✘ ${process.env.TARGET_URL} no es el alias de rama de una preview (codice-oauth-git-<rama>-…, nunca main). La carga no corre.`);
+              process.exit(1);
+            }
+            console.log(`✔ Objetivo aceptado: ${process.env.TARGET_URL}`);
+          '
+
+      - name: Setup k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+
+      - name: Ejecutar k6
+        run: k6 run -e TARGET_URL="$TARGET_URL" --summary-export=load-summary.json scripts/load/api-load.js
+
+      - name: Resumen
+        if: always()
+        run: |
+          if [ ! -f load-summary.json ]; then echo "Sin resumen (k6 no llegó a correr)." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          node --input-type=module -e '
+            import { readFileSync, appendFileSync } from "node:fs";
+            const m = JSON.parse(readFileSync("load-summary.json", "utf8")).metrics;
+            const pct = (x) => (x === undefined ? "—" : `${(x * 100).toFixed(1)} %`);
+            const ms = (x) => (x === undefined ? "—" : `${Math.round(x)} ms`);
+            const rows = [
+              ["Peticiones", m.http_reqs?.count ?? "—"],
+              ["Latencia p95", ms(m.http_req_duration?.["p(95)"])],
+              ["Latencia mediana", ms(m.http_req_duration?.med)],
+              ["Respuestas 5xx", pct(m.server_errors?.value)],
+              ["Estado inesperado", pct(m.unexpected_status?.value)],
+              ["Servidas desde caché (escenario a)", pct(m["cache_hit{scenario:cacheable}"]?.value ?? m.cache_hit?.value)],
+            ];
+            const table = rows.map(([k, v]) => `| ${k} | ${v} |`).join("\n");
+            appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Carga contra ${process.env.TARGET_URL}\n\n| Métrica | Valor |\n|---|---|\n${table}\n`);
+          '
+
+      - name: Guardar resumen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: load-summary
+          path: load-summary.json
+          if-no-files-found: ignore
+          retention-days: 30
