@@ -979,7 +979,17 @@ async function main() {
             }, filas, { timeout: 2000 })
             .then(() => true)
             .catch(() => false);
-          const before = await activeBarInfo(page);
+          // El estilo calculado ya dice «paused», pero en un runner lento el último fotograma pintado puede ir
+          // atrasado y la primera lectura de scaleX sale vieja (CI de develop, 2026-12-11: 0,10 → 0,43).
+          // Se espera a que dos lecturas seguidas coincidan (máx. 2 s reales; requestAnimationFrame no sirve porque
+          // page.clock lo simula). Si la barra no estuviera pausada nunca se estabilizaría y la aserción de abajo fallaría.
+          let before = await activeBarInfo(page);
+          for (const start = Date.now(); Date.now() - start < 2000; ) {
+            await page.waitForTimeout(100);
+            const next = await activeBarInfo(page);
+            if (next?.scaleX === before?.scaleX) break;
+            before = next;
+          }
           check('C11 en pausa la barra activa tiene animation-play-state «paused»', frozen, JSON.stringify(before));
           // WCAG 2.2.2: «Pausar guía» detiene todo lo que se mueve en la sección, también el anillo y el punto que late.
           const decorPaused = await page.evaluate(() => ['[data-testid="guia-anillo"]', '[data-testid="guia-estado-punto"]'].map((s) => {
