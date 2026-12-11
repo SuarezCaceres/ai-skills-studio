@@ -1,0 +1,137 @@
+name: CI
+
+# Spec 009 · Ejecuta en GitHub las mismas verificaciones que ./scripts/check.sh.
+# Los jobs `rapido` y `e2e` son checks obligatorios en develop y main.
+# Ninguna prueba toca api.github.com, github.com ni youtube.com reales
+# (docs/rules/testing.md): las suites usan los simuladores de scripts/lib/.
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  rapido:
+    name: rapido
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Entorno sin credenciales
+        run: node scripts/ci-check-env.mjs
+
+      - name: Auditoría de dependencias de producción
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Tipos, unitarias e integración
+        run: bash scripts/check.sh --rapido
+
+      # La prueba de carga solo se lanza a mano: aquí se comprueba en cada PR que k6 sigue
+      # pudiendo cargar el script y sus imports (scripts/lib/deploy-checks.mjs), sin enviar peticiones.
+      - name: Setup k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+
+      - name: El script de carga compila en k6
+        run: k6 inspect scripts/load/api-load.js > /dev/null
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Caché de navegadores de Playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Instalar Chromium y dependencias del sistema
+        run: npx playwright install --with-deps chromium
+
+      - name: Entorno sin credenciales
+        run: node scripts/ci-check-env.mjs
+
+      - name: Build y suites E2E
+        run: bash scripts/check.sh --e2e
+
+      - name: Subir capturas si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-shots
+          path: shots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  lighthouse:
+    name: lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Entorno sin credenciales
+        run: node scripts/ci-check-env.mjs
+
+      - name: Build de producción
+        run: npm run build
+
+      # Portada en perfil móvil, mediana de 5 ejecuciones sobre dist/ (staticDistDir); presupuesto en lighthouserc.json.
+      # Los informes se guardan como artefacto, nunca en el almacenamiento público de Lighthouse.
+      - name: Lighthouse con presupuesto
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
+        with:
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: false

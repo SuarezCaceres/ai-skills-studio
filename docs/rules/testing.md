@@ -5,12 +5,28 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 ## Niveles reales de pruebas en `scripts/`
 | Nivel | Entorno de ejecución | Qué valida | Suites en `scripts/` |
 |---|---|---|---|
-| **Unitarias** | Node puro (sin navegador ni servidor) | Lógica pura, validadores, saneadores, traducción, instalación y almacenes de estado | `test-catalog-install-translate.mjs`, `test-lessons-store.mjs`, `test-lesson-sharing.mjs`, `test-component-assignments.mjs` |
+| **Unitarias** | Node puro (sin navegador ni servidor) | Lógica pura, validadores, saneadores, traducción, instalación y almacenes de estado | `test-catalog-install-translate.mjs`, `test-lessons-store.mjs`, `test-lesson-sharing.mjs`, `test-component-assignments.mjs`, `test-deploy-checks.mjs` |
 | **Integración de servicios** | Node + máquina de estado GitHub en memoria | Flujos completos de subida local, edición, conflictos por SHA, sincronización y clases compartidas | `test-skill-upload.mjs`, `test-lesson-sharing-service.mjs` |
-| **E2E e interfaz** | Playwright + `vite preview` + Chromium real | Recorridos completos de usuario, accesibilidad y diseño multi-ancho (`1440`, `1024`, `768`, `390`) con red interceptada | `test-interfaces-playwright.mjs`, `test-interactions-playwright.mjs`, `test-catalog-integration.mjs`, `test-components-page.mjs`, `test-components-assign.mjs`, `test-effects-page.mjs`, `test-pages-page.mjs`, `test-lessons.mjs`, `test-lessons-share.mjs` |
+| **E2E e interfaz** | Playwright + `vite preview` + Chromium real | Recorridos completos de usuario, accesibilidad y diseño multi-ancho (`1440`, `1024`, `768`, `390`) con red interceptada | `test-interfaces-playwright.mjs`, `test-interactions-playwright.mjs`, `test-catalog-integration.mjs`, `test-components-page.mjs`, `test-components-assign.mjs`, `test-effects-page.mjs`, `test-pages-page.mjs`, `test-lessons.mjs`, `test-lessons-share.mjs`, `test-a11y-axe.mjs` |
 
 - `test-effects-page.mjs` valida la pestaña «Efectos» de Componentes (spec 006): pestañas por clic y teclado, detalle de los 18 efectos con prompt y código reales, copiar, «Repetir», movimiento reducido y presupuesto del chunk inicial.
 - `test-pages-page.mjs` valida la página «Páginas» (spec 007): galería con chips, modal accesible con la plantilla en vivo, Escritorio/Móvil, prompt y código idénticos al archivo del disco, jerarquía de encabezados sin `h1`, movimiento reducido, «Error de carga → Reintentar» con el chunk abortado, presupuesto del build y miniaturas ≤ 40 KB.
+
+- `test-a11y-axe.mjs` (spec 009) audita con axe-core la portada, Catálogo, Componentes, Páginas y Códice a 1440 y 390 px. Falla solo ante violaciones `serious`/`critical` **nuevas** respecto de `scripts/fixtures/a11y-baseline.json`. Regenerar la línea base (`--actualizar-linea-base`) exige revisar el diff y abrir tarea por cada entrada nueva; nunca se usa para tapar una regresión.
+- `test-deploy-checks.mjs` (spec 009, unitaria) cubre el guardián del entorno del CI y las comprobaciones puras que comparten el smoke y la carga (`scripts/lib/deploy-checks.mjs`).
+
+## CI y pruebas contra despliegues reales (spec 009)
+| Nivel | Dónde corre | Qué valida |
+|---|---|---|
+| **CI de PR** | GitHub Actions, `.github/workflows/ci.yml`, en cada PR hacia `develop`/`main` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), job `e2e` (`check.sh --e2e`) y job `lighthouse` (portada móvil con presupuesto en `lighthouserc.json`). Los tres son checks obligatorios. |
+| **Smoke tras desplegar** | `smoke-deploy.yml`, con cada `repository_dispatch` `vercel.deployment.success` que envía Vercel (el workflow debe estar en `develop`); en local `node scripts/smoke-deploy.mjs <url>` | Portada 200, cabeceras de seguridad, SPA montada, consola limpia, `api/skills-sh` sin 5xx propios y CORS de `api/github-oauth`. |
+| **Carga** | `load-test.yml`, solo a mano; k6 con `scripts/load/api-load.js` | Latencia p95, 5xx y aprovechamiento de la caché del CDN en `api/*` de una preview. |
+| **Dependencias y código** | Dependabot (`.github/dependabot.yml`) y `codeql.yml` | Actualizaciones semanales hacia `develop` y análisis estático de seguridad. |
+
+- **Regla de solo lectura:** toda prueba contra un despliegue real (preview o producción) se limita a `GET`/`OPTIONS` o a peticiones que la propia función rechaza. Nunca inicia sesión, nunca publica en el catálogo y corta cualquier petición a los hosts prohibidos de la sección siguiente.
+- **La carga nunca apunta a producción:** `isAllowedLoadTarget()` (`scripts/lib/deploy-checks.mjs`) es una lista de permitidos que solo acepta `localhost` y el alias de rama de una preview (`codice-oauth-git-<rama>-…`, nunca `main`). Rechaza la URL única de un despliegue porque podría ser de producción. Tampoco genera tráfico sostenido hacia terceros: el escenario cacheable repite un conjunto fijo y pequeño de URLs para que responda el CDN y no `skills.sh`.
+- Un `502 upstream_unavailable` de `api/skills-sh` en el smoke es un **aviso** (skills.sh caído), no un fallo.
+- El CI no tiene `.env*` ni variables `VITE_*`: `scripts/ci-check-env.mjs` lo comprueba antes de construir.
 
 - Las capturas diagnósticas generadas por Playwright se guardan únicamente de forma temporal en `shots/` (directorio ignorado por Git; nunca commitear capturas de ejecución).
 - Toda funcionalidad nueva debe incluir pruebas unitarias para sus reglas puras, pruebas de servicio si toca integración con el catálogo/GitHub y al menos una prueba E2E por cada criterio de aceptación visible para la persona usuaria.
