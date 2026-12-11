@@ -10,7 +10,7 @@ La preview de `develop` (ADR 0003) hace de ambiente previo a producción, pero c
 
 ## Decisión
 1. **CI en GitHub Actions** (`ci.yml`) con tres jobs en cada PR hacia `develop`/`main`: `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), `e2e` (`check.sh --e2e`) y `lighthouse` (presupuesto móvil). Los tres son checks obligatorios en ambas ramas. El CI reutiliza `check.sh` para que la lista de suites viva en un solo sitio.
-2. **Pruebas contra despliegues reales, siempre de solo lectura:** smoke en cada `repository_dispatch` `vercel.deployment.success` (Vercel ya no crea GitHub Deployments en este repo) y carga con k6 lanzada a mano contra previews. Ninguna inicia sesión, publica ni llama a GitHub. La carga se niega a correr contra producción.
+2. **Pruebas contra despliegues reales, siempre de solo lectura:** smoke cuando el estado de commit «Vercel» termina con éxito en `main` o `develop` (Vercel no envía a este repo `deployment_status` ni `repository_dispatch`) y carga con k6 lanzada a mano contra previews. Ninguna inicia sesión, publica ni llama a GitHub. La carga se niega a correr contra producción.
 3. **Accesibilidad y rendimiento con línea base:** axe-core y Lighthouse fallan solo si un PR empeora la medición versionada. Lo que ya existía queda registrado como tareas.
 4. **Dependabot y CodeQL** sobre `develop`. CodeQL informa, pero no bloquea.
 5. **No se aísla el staging por ahora:** la preview de `develop` sigue compartiendo la OAuth App con producción. Solo se le añadió su propio origen a `ALLOWED_ORIGINS` (variable de Preview ligada a la rama `develop`) para que `api/skills-sh` responda allí.
