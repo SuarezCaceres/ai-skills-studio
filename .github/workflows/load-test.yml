@@ -1,7 +1,7 @@
 name: Prueba de carga (api)
 
 # Spec 009 · C5. Se lanza a mano (Actions → «Prueba de carga (api)» → Run workflow).
-# Solo contra previews: aborta antes de enviar nada si la URL es de producción.
+# Solo contra el alias de rama de una preview (nunca main) o localhost: aborta antes de enviar nada si no.
 # Escenarios y umbrales en scripts/load/api-load.js.
 
 on:
@@ -29,25 +29,27 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Rechazar producción
+      - name: Rechazar producción y URLs no permitidas
         run: |
           node --input-type=module -e '
-            const { isProductionHost } = await import("./scripts/lib/deploy-checks.mjs");
-            if (isProductionHost(process.env.TARGET_URL)) {
-              console.error(`✘ ${process.env.TARGET_URL} es producción o no se puede leer. La carga solo corre contra previews.`);
+            const { isAllowedLoadTarget } = await import("./scripts/lib/deploy-checks.mjs");
+            if (!isAllowedLoadTarget(process.env.TARGET_URL)) {
+              console.error(`✘ ${process.env.TARGET_URL} no es el alias de rama de una preview (codice-oauth-git-<rama>-…, nunca main). La carga no corre.`);
               process.exit(1);
             }
             console.log(`✔ Objetivo aceptado: ${process.env.TARGET_URL}`);
           '
 
       - name: Setup k6
-        uses: grafana/setup-k6-action@v1
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
 
       - name: Ejecutar k6
         run: k6 run -e TARGET_URL="$TARGET_URL" --summary-export=load-summary.json scripts/load/api-load.js

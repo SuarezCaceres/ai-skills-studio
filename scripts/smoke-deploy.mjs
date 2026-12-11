@@ -98,14 +98,13 @@ try {
 
   await page.goto(`${origin}/`, { waitUntil: 'load', timeout: TIMEOUT_MS });
   try {
-    await page.waitForFunction(() => (document.getElementById('root')?.childElementCount ?? 0) > 0, null, {
-      timeout: TIMEOUT_MS,
-    });
-    const title = await page.title();
-    if (/Códice Studio/.test(title)) record('SPA', 'ok', `#root montado · «${title}»`);
-    else record('SPA', 'fail', `título inesperado «${title}»`);
+    // El <title> es estático en index.html: lo que prueba que React montó es el landmark <main> con un encabezado.
+    await page.locator('#root main').first().waitFor({ timeout: TIMEOUT_MS });
+    const headings = await page.locator('#root main :is(h1, h2)').count();
+    if (headings > 0) record('SPA', 'ok', `<main> montado con ${headings} encabezados`);
+    else record('SPA', 'fail', '<main> montado pero sin encabezados h1/h2');
   } catch {
-    record('SPA', 'fail', '#root sigue vacío: la aplicación no montó');
+    record('SPA', 'fail', 'no apareció <main> dentro de #root: la aplicación no montó');
   }
   await page.waitForTimeout(1500); // deja aflorar errores de los chunks diferidos
   const unexpected = consoleErrors.filter((e) => !isAllowedConsoleError(e));

@@ -13,7 +13,7 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 import exec from 'k6/execution';
 import { Rate } from 'k6/metrics';
-import { FOREIGN_ORIGIN, isProductionHost } from '../lib/deploy-checks.mjs';
+import { FOREIGN_ORIGIN, isAllowedLoadTarget } from '../lib/deploy-checks.mjs';
 
 const TARGET_URL = String(__ENV.TARGET_URL || '').replace(/\/+$/, '');
 
@@ -62,8 +62,8 @@ export function setup() {
   if (!TARGET_URL) {
     exec.test.abort('Falta TARGET_URL (-e TARGET_URL=https://...).');
   }
-  if (isProductionHost(TARGET_URL)) {
-    exec.test.abort(`Rechazado: ${TARGET_URL} es producción. La carga solo corre contra previews.`);
+  if (!isAllowedLoadTarget(TARGET_URL)) {
+    exec.test.abort(`Rechazado: ${TARGET_URL} no es localhost ni el alias de rama de una preview (codice-oauth-git-<rama>-…, nunca main).`);
   }
   return { origin: TARGET_URL };
 }

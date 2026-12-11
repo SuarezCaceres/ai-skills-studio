@@ -30,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -49,6 +51,14 @@ jobs:
       - name: Tipos, unitarias e integración
         run: bash scripts/check.sh --rapido
 
+      # La prueba de carga solo se lanza a mano: aquí se comprueba en cada PR que k6 sigue
+      # pudiendo cargar el script y sus imports (scripts/lib/deploy-checks.mjs), sin enviar peticiones.
+      - name: Setup k6
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1.3.0
+
+      - name: El script de carga compila en k6
+        run: k6 inspect scripts/load/api-load.js > /dev/null
+
   e2e:
     name: e2e
     runs-on: ubuntu-latest
@@ -56,6 +66,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -97,6 +109,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -113,10 +127,10 @@ jobs:
       - name: Build de producción
         run: npm run build
 
-      # Portada en perfil móvil, mediana de 3 ejecuciones; presupuesto en lighthouserc.json.
+      # Portada en perfil móvil, mediana de 5 ejecuciones sobre dist/ (staticDistDir); presupuesto en lighthouserc.json.
       # Los informes se guardan como artefacto, nunca en el almacenamiento público de Lighthouse.
       - name: Lighthouse con presupuesto
-        uses: treosh/lighthouse-ci-action@v12
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # v12
         with:
           configPath: ./lighthouserc.json
           uploadArtifacts: true

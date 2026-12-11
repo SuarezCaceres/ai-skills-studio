@@ -2,7 +2,7 @@
 // (scripts/smoke-deploy.mjs, Node) y la prueba de carga (scripts/load/api-load.js, k6).
 // Sin imports de Node: k6 también carga este módulo, así que solo usa JavaScript estándar.
 
-/** Hosts que sirven producción. La carga nunca puede apuntar a ellos. */
+/** Alias conocidos de producción (para mensajes y pruebas; la guardia real es la lista de permitidos). */
 export const PRODUCTION_HOSTS = [
   'codice-oauth.vercel.app',
   'codice-oauth-suarezcaceres-projects.vercel.app',
@@ -16,7 +16,22 @@ export const FOREIGN_ORIGIN = 'https://smoke-check.invalid';
 export const SKILLS_SH_PROBE_PATH = '/api/skills-sh?mode=list&view=all-time&page=0';
 
 /** Hosts que ninguna prueba automatizada puede tocar (docs/rules/testing.md). */
-export const FORBIDDEN_HOSTS = ['github.com', 'api.github.com', 'youtube.com', 'youtube-nocookie.com', 'generativelanguage.googleapis.com'];
+export const FORBIDDEN_HOSTS = [
+  'github.com',
+  'githubusercontent.com',
+  'youtube.com',
+  'youtube-nocookie.com',
+  'ytimg.com',
+  'googlevideo.com',
+  'generativelanguage.googleapis.com',
+];
+
+/**
+ * Alias de rama de una preview de Vercel (`codice-oauth-git-<rama>-suarezcaceres-projects.vercel.app`),
+ * salvo el de `main`, que sirve producción.
+ */
+const PREVIEW_BRANCH_ALIAS = /^codice-oauth-git-(?!main-)[a-z0-9-]+-suarezcaceres-projects\.vercel\.app$/;
+const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 
 function hostOf(urlOrHost) {
   const raw = String(urlOrHost ?? '').trim();
@@ -35,6 +50,17 @@ export function isProductionHost(urlOrHost) {
   const host = hostOf(urlOrHost);
   if (!host) return true;
   return PRODUCTION_HOSTS.includes(host);
+}
+
+/**
+ * ¿Se puede lanzar la carga contra esta URL? Lista de PERMITIDOS: solo `localhost` y los alias de rama de
+ * previews (nunca el de `main`). Se rechaza todo lo demás, incluida la URL única de un despliegue
+ * (`codice-oauth-<hash>-…`), porque desde fuera no se distingue si es de preview o de producción.
+ */
+export function isAllowedLoadTarget(urlOrHost) {
+  const host = hostOf(urlOrHost);
+  if (!host) return false;
+  return LOCAL_HOSTS.includes(host) || PREVIEW_BRANCH_ALIAS.test(host);
 }
 
 /** ¿El host es uno de los prohibidos o un subdominio suyo? */
@@ -103,7 +129,8 @@ export function classifyOauthPreflight(status) {
  */
 export function isAllowedConsoleError(text) {
   const t = String(text ?? '');
-  if (/vercel\.live|_vercel\/(?:insights|speed-insights|toolbar)|vercel-toolbar/i.test(t)) return true;
+  // Solo los rechazos de la CSP a la barra de comentarios de Vercel, no cualquier mensaje que la nombre.
+  if (/^Refused to (?:load|connect|frame|execute)[\s\S]*vercel\.live/i.test(t)) return true;
   if (/net::ERR_FAILED|net::ERR_BLOCKED_BY_CLIENT/i.test(t) && FORBIDDEN_HOSTS.some((h) => t.includes(h))) return true;
   return false;
 }

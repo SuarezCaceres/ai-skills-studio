@@ -9,6 +9,7 @@ import {
   classifySkillsShResponse,
   isAllowedConsoleError,
   isForbiddenHost,
+  isAllowedLoadTarget,
   isProductionHost,
   summarize,
 } from './lib/deploy-checks.mjs';
@@ -70,13 +71,40 @@ test('isProductionHost reconoce los 3 alias de producción con o sin esquema, pu
   }
 });
 
-test('isProductionHost deja pasar previews y localhost', () => {
+test('isProductionHost no marca como producción los alias de rama de previews ni localhost', () => {
+  for (const u of ['https://codice-oauth-git-develop-suarezcaceres-projects.vercel.app', 'http://localhost:4173']) {
+    assert.equal(isProductionHost(u), false, u);
+  }
+});
+
+test('isAllowedLoadTarget acepta solo localhost y alias de rama de previews', () => {
   for (const u of [
     'https://codice-oauth-git-develop-suarezcaceres-projects.vercel.app',
-    'https://codice-oauth-abc123-suarezcaceres-projects.vercel.app/',
+    'https://codice-oauth-git-feat-009-ci-y-pruebas-de-entorno-suarezcaceres-projects.vercel.app/api/skills-sh',
+    'codice-oauth-git-develop-suarezcaceres-projects.vercel.app',
     'http://localhost:4173',
+    'http://127.0.0.1:5173/',
   ]) {
-    assert.equal(isProductionHost(u), false, u);
+    assert.equal(isAllowedLoadTarget(u), true, u);
+  }
+});
+
+test('isAllowedLoadTarget rechaza producción, la URL única de un despliegue y cualquier host ajeno', () => {
+  for (const u of [
+    'https://codice-oauth.vercel.app',
+    'https://codice-oauth-suarezcaceres-projects.vercel.app',
+    'https://codice-oauth-git-main-suarezcaceres-projects.vercel.app',
+    // URL única: puede ser un despliegue de producción y desde fuera no se distingue.
+    'https://codice-oauth-abc123xyz-suarezcaceres-projects.vercel.app/',
+    'https://codice-oauth-git-develop-suarezcaceres-projects.vercel.app.evil.test',
+    'https://evil.test/codice-oauth-git-develop-suarezcaceres-projects.vercel.app',
+    'https://localhost.evil.test',
+    '',
+    null,
+    undefined,
+    'https://',
+  ]) {
+    assert.equal(isAllowedLoadTarget(u), false, String(u));
   }
 });
 
@@ -93,7 +121,8 @@ test('isProductionHost ante una URL vacía o ilegible responde true (no lanzar l
 
 test('isForbiddenHost corta GitHub, YouTube y Gemini con sus subdominios', () => {
   assert.equal(isForbiddenHost('https://api.github.com/repos/x/y/issues'), true);
-  assert.equal(isForbiddenHost('https://avatars.githubusercontent.com/u/1'), false);
+  assert.equal(isForbiddenHost('https://avatars.githubusercontent.com/u/1'), true);
+  assert.equal(isForbiddenHost('https://i.ytimg.com/vi/abc/hqdefault.jpg'), true);
   assert.equal(isForbiddenHost('https://www.youtube-nocookie.com/embed/abc'), true);
   assert.equal(isForbiddenHost('https://generativelanguage.googleapis.com/v1'), true);
   assert.equal(isForbiddenHost('https://notgithub.com/'), false);
@@ -154,6 +183,7 @@ test('classifyOauthPreflight solo acepta 403', () => {
 });
 
 test('isAllowedConsoleError tolera la barra de Vercel y los cortes a hosts prohibidos, nada más', () => {
+  assert.equal(isAllowedConsoleError('pageerror: TypeError en https://vercel.live/x.js'), false);
   assert.equal(isAllowedConsoleError("Refused to load the script 'https://vercel.live/_next-live/feedback/feedback.js'"), true);
   assert.equal(isAllowedConsoleError('Failed to load resource: net::ERR_FAILED https://api.github.com/repos/x'), true);
   assert.equal(isAllowedConsoleError('Failed to load resource: net::ERR_FAILED https://cdn.example.com/x.js'), false);
