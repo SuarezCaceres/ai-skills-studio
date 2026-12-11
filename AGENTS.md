@@ -13,7 +13,7 @@ Detalle: `docs/project/PROJECT.md` · Arquitectura: `docs/project/ARCHITECTURE.m
 src/              SPA en React 19 + TS + Tailwind v4 (componentes, hooks, services, types, ui-kit)
 public/assets/    kit editorial estático tasteskill 2.5.1 (ZONA BLINDADA: no mover ni importar en TS)
 api/              función serverless de Vercel (`github-oauth.ts`: único lugar con client secret)
-scripts/          sensor `check.sh`, 13 suites de prueba (Node + Playwright), fixtures y miniaturas
+scripts/          sensor `check.sh`, 25 suites de prueba (12 Node + 13 Playwright), smoke, carga k6, fixtures y miniaturas
 docs/             contexto, stack, reglas, specs, ADRs, `catalog-setup.md`, `features.json`, progreso
 .agents/skills/   skills del proyecto (Claude Code las ve vía `.claude/skills`)
 ```

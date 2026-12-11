@@ -24,7 +24,7 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 | **Dependencias y código** | Dependabot (`.github/dependabot.yml`) y `codeql.yml` | Actualizaciones semanales hacia `develop` y análisis estático de seguridad. |
 
 - **Regla de solo lectura:** toda prueba contra un despliegue real (preview o producción) se limita a `GET`/`OPTIONS` o a peticiones que la propia función rechaza. Nunca inicia sesión, nunca publica en el catálogo y corta cualquier petición a los hosts prohibidos de la sección siguiente.
-- **La carga nunca apunta a producción** (`PRODUCTION_HOSTS` en `scripts/lib/deploy-checks.mjs`) ni genera tráfico sostenido hacia terceros: el escenario cacheable repite un conjunto fijo y pequeño de URLs para que responda el CDN y no `skills.sh`.
+- **La carga nunca apunta a producción:** `isAllowedLoadTarget()` (`scripts/lib/deploy-checks.mjs`) es una lista de permitidos que solo acepta `localhost` y el alias de rama de una preview (`codice-oauth-git-<rama>-…`, nunca `main`). Rechaza la URL única de un despliegue porque podría ser de producción. Tampoco genera tráfico sostenido hacia terceros: el escenario cacheable repite un conjunto fijo y pequeño de URLs para que responda el CDN y no `skills.sh`.
 - Un `502 upstream_unavailable` de `api/skills-sh` en el smoke es un **aviso** (skills.sh caído), no un fallo.
 - El CI no tiene `.env*` ni variables `VITE_*`: `scripts/ci-check-env.mjs` lo comprueba antes de construir.
 

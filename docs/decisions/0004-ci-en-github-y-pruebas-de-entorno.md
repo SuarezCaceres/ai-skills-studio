@@ -24,5 +24,5 @@ La preview de `develop` (ADR 0003) hace de ambiente previo a producción, pero c
 ## Consecuencias
 - Ningún PR (tampoco los de Dependabot ni el del snapshot de `skills.sh`) se fusiona con pruebas en rojo. Un E2E roto bloquea la cola hasta arreglarlo.
 - Cada PR tarda unos minutos más en poder fusionarse (el job `e2e` es el más lento).
-- Si algún día se aísla el staging, hay que revisar `smoke-deploy.yml`, `load-test.yml` (URL por defecto) y `PRODUCTION_HOSTS` en `scripts/lib/deploy-checks.mjs`.
+- Si algún día se aísla el staging, hay que revisar `smoke-deploy.yml`, `load-test.yml` (URL por defecto) y la lista de permitidos `isAllowedLoadTarget()` de `scripts/lib/deploy-checks.mjs`.
 - Probar a mano el login o la publicación en la preview sigue sin ser posible sin tocar el catálogo real.
