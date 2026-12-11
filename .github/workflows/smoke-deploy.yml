@@ -1,68 +1,76 @@
 name: Smoke tras desplegar
 
-# Spec 009 · C4. Cuando Vercel termina con éxito un despliegue (preview o producción) envía a GitHub
-# el evento `repository_dispatch` de tipo `vercel.deployment.success`, y este workflow comprueba la
-# URL real en SOLO LECTURA con scripts/smoke-deploy.mjs: sin login, sin publicar y cortando cualquier
-# petición a GitHub o YouTube.
+# Spec 009 · C4. Vercel publica en cada commit el estado «Vercel». Cuando termina con éxito en la punta de
+# `main` (producción) o de `develop` (su preview), este workflow comprueba la URL fija de esa rama en SOLO
+# LECTURA con scripts/smoke-deploy.mjs: sin login, sin publicar y cortando cualquier petición a GitHub o YouTube.
 #
-# Vercel ya no crea GitHub Deployments en este repo, así que `deployment_status` nunca llegaría.
-# GitHub solo dispara `repository_dispatch` con el workflow de la rama por defecto (develop).
+# Vercel no envía aquí `deployment_status` ni `repository_dispatch`; el estado de commit sí llega.
+# GitHub solo ejecuta el evento `status` con el workflow de la rama por defecto (develop).
 
 on:
-  repository_dispatch:
-    types: [vercel.deployment.success]
+  status:
 
 permissions:
   contents: read
 
-concurrency:
-  group: smoke-${{ github.event.client_payload.url }}
-  cancel-in-progress: true
-
 jobs:
   smoke:
     name: smoke
+    if: github.event.context == 'Vercel' && github.event.state == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    concurrency:
+      group: smoke-${{ github.event.sha }}
+      cancel-in-progress: true
     env:
-      # Se pasan por variable (no interpolados en el shell) para no ejecutar nada que venga en el evento.
-      TARGET_URL: ${{ github.event.client_payload.url }}
-      DEPLOYED_SHA: ${{ github.event.client_payload.git.sha }}
+      DEPLOYED_SHA: ${{ github.event.sha }}
     steps:
-      # Se usa el smoke de develop (rama por defecto), no el del commit desplegado: lo que se prueba es
-      # el sitio, y así también se comprueban despliegues de ramas que aún no tienen el script.
       - name: Checkout
         uses: actions/checkout@v4
         with:
           persist-credentials: false
 
+      - name: Elegir la URL según la rama desplegada
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          MAIN_SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" -q .sha)"
+          DEVELOP_SHA="$(gh api "repos/$GITHUB_REPOSITORY/commits/develop" -q .sha)"
+          export MAIN_SHA DEVELOP_SHA
+          node --input-type=module -e '
+            const { smokeUrlFor } = await import("./scripts/lib/deploy-checks.mjs");
+            const { appendFileSync } = await import("node:fs");
+            const { DEPLOYED_SHA, MAIN_SHA, DEVELOP_SHA, GITHUB_OUTPUT } = process.env;
+            const url = smokeUrlFor(DEPLOYED_SHA, { main: MAIN_SHA, develop: DEVELOP_SHA });
+            console.log(url ? `Commit ${DEPLOYED_SHA} → ${url}` : `Commit ${DEPLOYED_SHA}: no es la punta de main ni de develop; no hay nada que comprobar.`);
+            appendFileSync(GITHUB_OUTPUT, `url=${url ?? ""}\n`);
+          '
+
       - name: Setup Node
+        if: steps.target.outputs.url != ''
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
       - name: Instalar dependencias
+        if: steps.target.outputs.url != ''
         run: npm ci
 
       - name: Caché de navegadores de Playwright
+        if: steps.target.outputs.url != ''
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Instalar Chromium y dependencias del sistema
+        if: steps.target.outputs.url != ''
         run: npx playwright install --with-deps chromium
 
       - name: Smoke de solo lectura
-        run: |
-          if [ -z "$TARGET_URL" ]; then
-            echo "✘ El evento no trae client_payload.url; no hay URL que comprobar."
-            exit 1
-          fi
-          case "$TARGET_URL" in
-            https://*) url="$TARGET_URL" ;;
-            *) url="https://$TARGET_URL" ;;
-          esac
-          echo "Despliegue del commit ${DEPLOYED_SHA:-desconocido}"
-          node scripts/smoke-deploy.mjs "$url"
+        if: steps.target.outputs.url != ''
+        env:
+          TARGET_URL: ${{ steps.target.outputs.url }}
+        run: node scripts/smoke-deploy.mjs "$TARGET_URL"

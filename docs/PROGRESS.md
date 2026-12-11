@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-11 · Claude Code · `ci/smoke-por-estado-vercel`
+- **Hecho:** el humano fusionó el #52, el #53 y la promoción #54 (`c5fbb31`) a `main`; smoke manual de producción 6/6. Vercel no envió `repository_dispatch`, así que el smoke pasa a dispararse con el estado de commit «Vercel» en la punta de `main` o `develop` (`smokeUrlFor()`, 2 pruebas nuevas).
+- **Verificación:** `test-deploy-checks.mjs` 21/21.
+- **Pendiente:** confirmar el primer smoke automático (C4); el PR #44 del snapshot espera «Approve workflows to run»; revisar los PRs de Dependabot (#46–#51).
+- **Problemas:** las ejecuciones `pull_request` del PR del bot quedan en `action_required`.
+
 ## 2026-12-11 · Claude Code · `fix/guide-showcase-pausa-flaky`
 - **Hecho:** el humano fusionó el PR #45 (009) en `develop` (`93abe19`). **C3:** `rapido`, `e2e` y `lighthouse` pasan a ser checks obligatorios en `develop` y `main` (ligados a la app de GitHub Actions; el resto de la protección queda igual). **C5:** primera prueba de carga contra la preview de `develop`: 2 314 peticiones en 2 min, p95 82 ms, 0 % de 5xx, 99,6 % servidas desde la caché del CDN y 100 % de rechazos con el código esperado. **C8:** Dependabot abrió 6 PRs hacia `develop` (#46–#51) y su CI corre. **C4:** `smoke-deploy.yml` funciona (6/6 con un `repository_dispatch` lanzado a mano, y `api/skills-sh` ya responde 200 en la preview de `develop` gracias a la variable nueva), pero Vercel no envió el evento al desplegar. El CI del push a `develop` falló en `test-guide-showcase.mjs` C11 («en pausa el relleno no avanza», 0,10 → 0,43): la primera lectura de `scaleX` podía ser de un fotograma viejo en el runner. Ahora se espera a que dos lecturas seguidas coincidan; la aserción no cambia.
 - **Verificación:** `test-guide-showcase.mjs` 357/357 en local.
