@@ -4,7 +4,7 @@
 > Las funcionalidades completas viven en `docs/features.json`; aquí van tareas operativas, deuda técnica y pasos manuales.
 
 ## En curso
-- [ ] **009 · Falta solo C4 (smoke automático):** `smoke-deploy.yml` se dispara ahora con el estado de commit «Vercel» (`ci/smoke-por-estado-vercel`). Tras fusionar en `develop`, el despliegue de `develop` debe lanzar el smoke solo; si pasa, C4 → `pasa: true` y la 009 → `hecho` · agente
+- [x] **009 · CI en GitHub y pruebas de entorno** · cerrada el 2026-12-11: los 9 criterios pasan. El smoke automático corrió solo tras fusionar el #55 (6/6 contra la preview de `develop`) · agente
 - [ ] **CI del PR del snapshot (`sync-skills-sh.yml`):** resuelto en `ci/sync-skills-sh-dispara-ci` (aprobado por el humano el 2026-12-11): tras publicar, el bot lanza `ci.yml` con `workflow_dispatch` sobre `chore/skills-sh-snapshot`. Tras fusionar, el PR #44 se desbloquea en la siguiente publicación del snapshot (la rama se reconstruye sobre `develop`, que ya tiene `ci.yml`); si urge, lanzar a mano «Sync skills.sh fallback snapshot» · agente
 - [ ] **PRs de Dependabot con saltos mayores (#48–#51):** TypeScript 5.7 → 7.0, Vite 6 → 8, `lucide-react` 0.475 → 1.89 y `@vitejs/plugin-react` 4 → 6. El CI los valida, pero conviene revisarlos uno a uno (Vite 8 y TypeScript 7 pueden romper la configuración) · humano + agente
 - [x] **Añadir `test-effects-page.mjs` a la tabla de suites de `docs/rules/testing.md`** (comprobado en la 009: ya estaba) (E2E e interfaz). No se tocó por ser `docs/rules/` (requiere permiso) · humano + agente
