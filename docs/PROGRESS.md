@@ -11,6 +11,10 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-11 · Claude Code · `chore/cierre-009`
+- **Hecho:** tras fusionar el #55, el despliegue de `develop` (`bd75cd3`) lanzó solo el smoke y pasó 6/6; C4 → `pasa: true` y la 009 → `hecho` (9/9).
+- **Pendiente:** el PR #44 del snapshot (aprobar los workflows del PR); revisar los PRs de Dependabot #46–#51; promover `develop` a `main` para que `main` reciba el #55 (el smoke ya corre desde `develop`, no urge); tareas nuevas en `TASKS.md` (accesibilidad, rendimiento móvil, rate limit, `.gitlab-ci.yml`, staging).
+
 ## 2026-12-11 · Claude Code · `ci/smoke-por-estado-vercel`
 - **Hecho:** el humano fusionó el #52, el #53 y la promoción #54 (`c5fbb31`) a `main`; smoke manual de producción 6/6. Vercel no envió `repository_dispatch`, así que el smoke pasa a dispararse con el estado de commit «Vercel» en la punta de `main` o `develop` (`smokeUrlFor()`, 2 pruebas nuevas).
 - **Verificación:** `test-deploy-checks.mjs` 21/21.
