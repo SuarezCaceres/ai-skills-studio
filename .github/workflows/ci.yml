@@ -61,6 +61,10 @@ jobs:
 
   e2e:
     name: e2e
+    # El E2E completo tarda 10-12 min. En los PR hacia `develop` no corre (basta `rapido` + `lighthouse`);
+    # sí corre en los PR hacia `main` (promoción y hotfix, donde es check obligatorio), en cada push a
+    # `develop` (aviso temprano, no bloquea nada) y a mano. Un job omitido cuenta como superado.
+    if: github.event_name != 'pull_request' || github.base_ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
