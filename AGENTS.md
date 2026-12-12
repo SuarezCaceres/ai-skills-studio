@@ -74,7 +74,7 @@ Cuando una tarea abarque varias áreas, requiera planificación por etapas o per
 Toda funcionalidad nueva sigue `spec-plan-code` (`docs/specs/NNN-nombre/spec.md` → aprobación → `plan.md` → aprobación → rama `feat/NNN-nombre` → `revisor` → PR de **5 secciones** según `github-workflow-standards`).
 **Ramas (Git Flow, estricto):** toda rama de trabajo nace de `origin/develop` y su PR apunta a `develop`. `main` solo recibe el PR de promoción `develop → main` (merge commit) o un `hotfix/*`. Detalle: `docs/rules/general.md`.
 Algo está **terminado** solo cuando:
-- `./scripts/check.sh` pasa (sin tocar jamás `api.github.com` ni `youtube.com` reales en pruebas) y el CI del PR está en verde (`rapido` y `lighthouse`; `e2e` también en los PR hacia `main`).
+- `./scripts/check.sh --rapido` pasa en local (el E2E completo lo verifica el CI al promover; ver `docs/rules/testing.md`; sin tocar jamás `api.github.com` ni `youtube.com` reales en pruebas) y el CI del PR está en verde (`rapido` y `lighthouse`; `e2e` también en los PR hacia `main`).
 - Cada criterio de aceptación de la spec tiene prueba en verde.
 - `docs/features.json`, `docs/TASKS.md` y `docs/PROGRESS.md` están actualizados.
 
