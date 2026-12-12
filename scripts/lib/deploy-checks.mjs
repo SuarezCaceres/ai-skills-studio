@@ -63,6 +63,23 @@ export function isAllowedLoadTarget(urlOrHost) {
   return LOCAL_HOSTS.includes(host) || PREVIEW_BRANCH_ALIAS.test(host);
 }
 
+/** URLs fijas que comprueba el smoke automático (spec 009, C4). */
+export const SMOKE_URLS = {
+  main: 'https://codice-oauth.vercel.app',
+  develop: 'https://codice-oauth-git-develop-suarezcaceres-projects.vercel.app',
+};
+
+/**
+ * URL que corresponde al commit que Vercel acaba de desplegar: producción si es la punta de `main`,
+ * la preview de `develop` si es la punta de `develop` y `null` para cualquier otro (otra rama o un commit ya superado).
+ */
+export function smokeUrlFor(sha, heads) {
+  if (!sha) return null;
+  if (sha === heads?.main) return SMOKE_URLS.main;
+  if (sha === heads?.develop) return SMOKE_URLS.develop;
+  return null;
+}
+
 /** ¿El host es uno de los prohibidos o un subdominio suyo? */
 export function isForbiddenHost(urlOrHost) {
   const host = hostOf(urlOrHost);
