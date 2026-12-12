@@ -10,18 +10,18 @@
     "test": "node scripts/test-interfaces-playwright.mjs && node scripts/test-interactions-playwright.mjs && node scripts/test-catalog-install-translate.mjs && node scripts/test-skill-upload.mjs && node scripts/test-catalog-integration.mjs && node scripts/test-lessons-store.mjs && node scripts/test-lesson-sharing.mjs && node scripts/test-lesson-sharing-service.mjs && node scripts/test-component-assignments.mjs && node scripts/test-components-page.mjs && node scripts/test-components-assign.mjs && node scripts/test-lessons.mjs && node scripts/test-lessons-share.mjs && node scripts/test-guide-showcase.mjs"
   },
   "dependencies": {
-    "lucide-react": "^0.475.0",
+    "lucide-react": "^0.577.0",
     "motion": "^14.14.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@tailwindcss/vite": "^4.0.9",
-    "@types/react": "^19.0.10",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.0.4",
     "@vitejs/plugin-react": "^4.3.4",
-    "playwright": "^1.65.0",
+    "playwright": "^1.65.2",
     "tailwindcss": "^4.0.9",
     "typescript": "~5.7.2",
     "vite": "^6.2.0"
