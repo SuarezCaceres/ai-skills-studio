@@ -18,7 +18,7 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 ## CI y pruebas contra despliegues reales (spec 009)
 | Nivel | Dónde corre | Qué valida |
 |---|---|---|
-| **CI de PR** | GitHub Actions, `.github/workflows/ci.yml`, en cada PR hacia `develop`/`main` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), job `e2e` (`check.sh --e2e`) y job `lighthouse` (portada móvil con presupuesto en `lighthouserc.json`). Los tres son checks obligatorios. |
+| **CI de PR** | GitHub Actions, `.github/workflows/ci.yml`, en cada PR hacia `develop`/`main` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), job `lighthouse` (portada móvil con presupuesto en `lighthouserc.json`) y job `e2e` (`check.sh --e2e`, 10-12 min). `rapido` y `lighthouse` son obligatorios en `develop`; `e2e` solo corre en los PR hacia `main` (obligatorio ahí), en cada push a `develop` (aviso, no bloquea) y a mano. |
 | **Smoke tras desplegar** | `smoke-deploy.yml`, cuando el estado de commit «Vercel» termina con éxito en la punta de `main` (producción) o de `develop` (su preview); las demás ramas no tienen smoke automático; en local `node scripts/smoke-deploy.mjs <url>` | Portada 200, cabeceras de seguridad, SPA montada, consola limpia, `api/skills-sh` sin 5xx propios y CORS de `api/github-oauth`. |
 | **Carga** | `load-test.yml`, solo a mano; k6 con `scripts/load/api-load.js` | Latencia p95, 5xx y aprovechamiento de la caché del CDN en `api/*` de una preview. |
 | **Dependencias y código** | Dependabot (`.github/dependabot.yml`) y `codeql.yml` | Actualizaciones semanales hacia `develop` y análisis estático de seguridad. |
