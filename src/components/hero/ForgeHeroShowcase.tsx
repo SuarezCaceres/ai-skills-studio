@@ -219,7 +219,6 @@ const BoardToolTile = memo<BoardToolTileProps>(({ tool, inKit, active, order, re
     <button
       type="button"
       aria-pressed={inKit}
-      aria-label={`${tool.name} (${tool.category})`}
       onClick={() => onToggle(tool.id)}
       onPointerEnter={() => onActive(tool.id)}
       onPointerLeave={() => onActive(null)}
@@ -255,6 +254,7 @@ const BoardToolTile = memo<BoardToolTileProps>(({ tool, inKit, active, order, re
         </span>
         <span className="fg-tool__name">{tool.name}</span>
         <span className="fg-tool__meta">{tool.tag}</span>
+        <span className="sr-only">{`, ${tool.category}`}</span>
       </m.div>
 
       <AnimatePresence>

@@ -1,5 +1,6 @@
 import { useState, type MouseEvent } from 'react';
-import { Eye, EyeOff, Github } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import { Button } from '../ui-kit/Buttons';
 import { Field } from '../ui-kit/Forms';
 
