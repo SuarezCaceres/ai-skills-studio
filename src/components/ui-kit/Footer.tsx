@@ -1,4 +1,5 @@
-import { Github, Mail, Rss, type LucideIcon } from 'lucide-react';
+import { Mail, Rss, type LucideIcon } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 
 export interface FooterColumn {
   title: string;

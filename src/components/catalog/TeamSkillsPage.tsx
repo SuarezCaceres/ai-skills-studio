@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Github, Plus, Search, Users, X } from 'lucide-react';
+import { AlertCircle, Plus, Search, Users, X } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import { useCatalog } from '../../hooks/useCatalog';
 import type { GithubProfile } from '../../services/githubCatalogService';
 import type { CatalogSkill } from '../../types/catalog';

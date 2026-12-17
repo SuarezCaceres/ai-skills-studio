@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { AlertCircle, BookOpen, Download, Github, Plus, Search, Upload, X } from 'lucide-react';
+import { AlertCircle, BookOpen, Download, Plus, Search, Upload, X } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import { useCatalog } from '../../hooks/useCatalog';
 import { COMPONENT_REGISTRY, getComponentEntry } from '../../data/componentRegistry';
 import { LESSON_LEVELS, type Lesson, type LessonDraft } from '../../types/lessons';

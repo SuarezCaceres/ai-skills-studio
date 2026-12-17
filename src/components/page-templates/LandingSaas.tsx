@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
-import { ArrowRight, GitBranch, Github, Mail, MessagesSquare, Play, Search } from 'lucide-react';
+import { ArrowRight, GitBranch, Mail, MessagesSquare, Play, Search } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import { Avatar } from '../ui-kit/Avatar';
 import { Button } from '../ui-kit/Buttons';
 import { Card } from '../ui-kit/Card';

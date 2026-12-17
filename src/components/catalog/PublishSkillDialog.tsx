@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent, KeyboardEvent } from 'react';
-import { AlertTriangle, FileText, FolderUp, Github, Loader2, Pencil, X } from 'lucide-react';
+import { AlertTriangle, FileText, FolderUp, Loader2, Pencil, X } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import type { CatalogSkill, GithubSession, LocalSkillBundle, PublishProgress } from '../../types/catalog';
 import {
   UPLOAD_LIMITS,

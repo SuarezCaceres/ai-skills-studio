@@ -6,11 +6,11 @@ import {
   ExternalLink,
   FileCode2,
   FileText,
-  Github,
   Loader2,
   RefreshCw,
   ShieldAlert,
 } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import { CatalogError } from '../../services/githubCatalogService';
 import type {
   CatalogApi,

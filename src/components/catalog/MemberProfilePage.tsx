@@ -5,12 +5,12 @@ import {
   BookMarked,
   Building2,
   CalendarDays,
-  Github,
   Globe,
   MapPin,
   Plus,
   Users,
 } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import { useCatalog } from '../../hooks/useCatalog';
 import type { GithubProfile } from '../../services/githubCatalogService';
 import { computeMemberStats } from '../../services/teamStats';
