@@ -180,7 +180,7 @@ npm install
 
 # 3. Iniciar el servidor de desarrollo
 npm run dev
-# Acceder en: http://localhost:5173/
+# Acceder en: http://localhost:5391/
 
 # 4. Compilar para producción (validación de TypeScript + Vite)
 npm run build

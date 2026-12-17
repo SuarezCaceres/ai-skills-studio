@@ -60,6 +60,13 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 - **No se promueve a `main` con el E2E en rojo.** Un fallo en el PR de promoción se arregla con un `fix/*` hacia `develop` y la promoción se vuelve a ejecutar (como `develop` ya no ejecuta el E2E, un fallo aparece recién ahí: aceptado a cambio de velocidad).
 - **Cualquier cambio de esta política** (qué checks son obligatorios en cada rama, o qué corre en cada PR) lo decide el humano y se refleja a la vez en `ci.yml`, la protección de ramas, este archivo, el ADR 0004 y `AGENTS.md`.
 
+## Puertos locales (regla del humano, 2026-12-17)
+El humano tiene otros proyectos abiertos a la vez que ocupan el 5173 y el 5174.
+- **Desarrollo:** `npm run dev` usa siempre el **5391** y `npm run preview`, el **5392** (`vite.config.ts`, con `strictPort: true`: si está ocupado falla, no salta a otro). Origen del login de GitHub en local: `http://localhost:5391`.
+- **Pruebas:** nunca puertos fijos. Cada suite pide uno libre con `getFreePort()` (`scripts/lib/free-port.mjs`) y lo pasa a Vite con `--strictPort`. Lo mismo aplica a cualquier suite nueva.
+- **Prohibido** usar 5173, 5174 o cualquier otro puerto fijo en código, scripts o documentación nuevos. Para cambiar el 5391, el humano lo decide y se actualizan a la vez `vite.config.ts`, la OAuth App de GitHub y `ALLOWED_ORIGINS` en Vercel.
+- **El CI no usa puertos fijos** (Lighthouse sirve `dist` como carpeta estática).
+
 ## Regla inquebrantable de aislamiento de red
 - **NINGUNA prueba automatizada puede realizar peticiones reales a `api.github.com`, `github.com`, `youtube.com` (`youtube-nocookie.com`) ni `generativelanguage.googleapis.com`.**
 - Usa siempre los simuladores locales deterministas del repositorio:

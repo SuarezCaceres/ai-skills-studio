@@ -66,7 +66,7 @@ Cuando una tarea abarque varias áreas, requiera planificación por etapas o per
 | Smoke de solo lectura contra un despliegue | `node scripts/smoke-deploy.mjs <url>` |
 | Prueba de carga de `api/*` (solo previews; Actions → «Prueba de carga (api)») | `k6 run -e TARGET_URL=<url> scripts/load/api-load.js` |
 | Regenerar la línea base de accesibilidad (revisar el diff) | `node scripts/test-a11y-axe.mjs --actualizar-linea-base` |
-| Servidor de desarrollo (OAuth requiere `:5173`) | `npm run dev` |
+| Servidor de desarrollo (puerto fijo `:5391`; el login de GitHub exige ese origen) | `npm run dev` |
 | Build de producción (`tsc -b && vite build`) | `npm run build` |
 | Regenerar miniaturas del kit UI (`≤ 40 KB`) | `node scripts/capture-components.mjs` |
 
