@@ -1,4 +1,5 @@
 import React, { useCallback, useSyncExternalStore } from 'react';
+import { useIdleAfterLoad } from '../../hooks/useIdleAfterLoad';
 import { WorkshopLight } from './WorkshopLight';
 
 const useMediaQuery = (query: string): boolean => {
@@ -30,6 +31,17 @@ const useMediaQuery = (query: string): boolean => {
 export const LandingWorkshopBackdrop: React.FC = () => {
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const finePointer = useMediaQuery('(hover: hover) and (pointer: fine)');
+
+  // Se arma tras el primer paint: mientras tanto se ve el degradado CSS sobre el mismo fondo carbón.
+  const armed = useIdleAfterLoad();
+
+  if (!armed) {
+    return (
+      <div aria-hidden="true" className="fg-light-layer fg-light-layer--fixed">
+        <div className="fg-light-fallback" />
+      </div>
+    );
+  }
 
   return <WorkshopLight reduceMotion={reduceMotion} finePointer={finePointer} fixed />;
 };
