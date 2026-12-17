@@ -7,11 +7,12 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 |---|---|---|---|
 | **Unitarias** | Node puro (sin navegador ni servidor) | Lógica pura, validadores, saneadores, traducción, instalación y almacenes de estado | `test-catalog-install-translate.mjs`, `test-lessons-store.mjs`, `test-lesson-sharing.mjs`, `test-component-assignments.mjs`, `test-deploy-checks.mjs` |
 | **Integración de servicios** | Node + máquina de estado GitHub en memoria | Flujos completos de subida local, edición, conflictos por SHA, sincronización y clases compartidas | `test-skill-upload.mjs`, `test-lesson-sharing-service.mjs` |
-| **E2E e interfaz** | Playwright + `vite preview` + Chromium real | Recorridos completos de usuario, accesibilidad y diseño multi-ancho (`1440`, `1024`, `768`, `390`) con red interceptada | `test-interfaces-playwright.mjs`, `test-interactions-playwright.mjs`, `test-catalog-integration.mjs`, `test-components-page.mjs`, `test-components-assign.mjs`, `test-effects-page.mjs`, `test-pages-page.mjs`, `test-lessons.mjs`, `test-lessons-share.mjs`, `test-a11y-axe.mjs` |
+| **E2E e interfaz** | Playwright + `vite preview` + Chromium real | Recorridos completos de usuario, accesibilidad y diseño multi-ancho (`1440`, `1024`, `768`, `390`) con red interceptada | `test-interfaces-playwright.mjs`, `test-interactions-playwright.mjs`, `test-catalog-integration.mjs`, `test-components-page.mjs`, `test-components-assign.mjs`, `test-effects-page.mjs`, `test-pages-page.mjs`, `test-codice-crew-band.mjs`, `test-lessons.mjs`, `test-lessons-share.mjs`, `test-a11y-axe.mjs` |
 
 - `test-effects-page.mjs` valida la pestaña «Efectos» de Componentes (spec 006): pestañas por clic y teclado, detalle de los 18 efectos con prompt y código reales, copiar, «Repetir», movimiento reducido y presupuesto del chunk inicial.
 - `test-pages-page.mjs` valida la página «Páginas» (spec 007): galería con chips, modal accesible con la plantilla en vivo, Escritorio/Móvil, prompt y código idénticos al archivo del disco, jerarquía de encabezados sin `h1`, movimiento reducido, «Error de carga → Reintentar» con el chunk abortado, presupuesto del build y miniaturas ≤ 40 KB.
 
+- `test-codice-crew-band.mjs` valida la banda del pie `CodiceCrewBand` (spec 008) a `1440/1024/768/390`: 12 letras de «CÓDICE STUDIO» dibujadas (2 líneas en móvil), los 5 logos con su botón accesible, clic, `Enter` y espacio que abren el globo con la frase, `prefers-reduced-motion` (logos quietos pero operables), sin desborde horizontal a 390 px, consola limpia y ninguna petición externa. Es E2E: corre solo al promover a `main`.
 - `test-a11y-axe.mjs` (spec 009) audita con axe-core la portada, Catálogo, Componentes, Páginas y Códice a 1440 y 390 px. Falla solo ante violaciones `serious`/`critical` **nuevas** respecto de `scripts/fixtures/a11y-baseline.json`. Regenerar la línea base (`--actualizar-linea-base`) exige revisar el diff y abrir tarea por cada entrada nueva; nunca se usa para tapar una regresión.
 - `test-deploy-checks.mjs` (spec 009, unitaria) cubre el guardián del entorno del CI y las comprobaciones puras que comparten el smoke y la carga (`scripts/lib/deploy-checks.mjs`).
 
@@ -40,7 +41,7 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 |---|---|---|
 | Cada commit (hook `pre-commit`) | `check.sh --rapido`: tipos y las 12 suites Node | ~10 s |
 | PR de una rama a `develop` | Job `rapido`: `check.sh --rapido` y `npm audit --omit=dev --audit-level=high` | ~25 s |
-| PR de `develop` a `main` (promoción) o de un `hotfix/*` a `main` | `rapido` + `e2e` (13 suites Playwright) + `lighthouse` + CodeQL | ~12 min |
+| PR de `develop` a `main` (promoción) o de un `hotfix/*` a `main` | `rapido` + `e2e` (14 suites Playwright) + `lighthouse` + CodeQL | ~12 min |
 | Tras desplegar `main` o `develop` (estado «Vercel» en éxito) | Smoke de solo lectura contra la URL desplegada | ~1 min |
 | Cada lunes | CodeQL y Dependabot | - |
 | A mano (`gh workflow run ci.yml --ref <rama>`) | `rapido` + `e2e` + `lighthouse` sobre esa rama; obligatorio antes de fusionar un PR de Dependabot que toque dependencias de la app | ~12 min |
@@ -54,7 +55,7 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 - **Un job omitido (`skipped`) cuenta como superado** para los checks obligatorios; por eso `e2e` y `lighthouse` no bloquean los PR a `develop`.
 
 **Detalle de la política:**
-- **Las pruebas pesadas se verifican en GitHub, no a mano en local.** El E2E completo (13 suites de Playwright, 10-12 min) corre en el CI cuando se abre el PR de promoción `develop → main` o un `hotfix/*`; ahí `e2e` y `lighthouse` son checks obligatorios.
+- **Las pruebas pesadas se verifican en GitHub, no a mano en local.** El E2E completo (14 suites de Playwright, 10-12 min) corre en el CI cuando se abre el PR de promoción `develop → main` o un `hotfix/*`; ahí `e2e` y `lighthouse` son checks obligatorios.
 - **Los PR hacia `develop` solo pasan `rapido`** (~25 s). `e2e`, `lighthouse` y CodeQL corren solo en los PR hacia `main`, o a mano con `gh workflow run ci.yml --ref <rama>` (obligatorio hacerlo antes de fusionar un PR de Dependabot que toque dependencias de la app).
 - **En local, el agente corre `./scripts/check.sh --rapido` y las suites que toca el cambio.** `./scripts/check.sh` completo solo si el humano lo pide o para depurar un fallo del CI.
 - **No se promueve a `main` con el E2E en rojo.** Un fallo en el PR de promoción se arregla con un `fix/*` hacia `develop` y la promoción se vuelve a ejecutar (como `develop` ya no ejecuta el E2E, un fallo aparece recién ahí: aceptado a cambio de velocidad).
