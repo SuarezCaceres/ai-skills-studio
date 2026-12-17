@@ -5,10 +5,10 @@
 
 ## En curso
 - [x] **009 · CI en GitHub y pruebas de entorno** · cerrada el 2026-12-11: los 9 criterios pasan. El smoke automático corrió solo tras fusionar el #55 (6/6 contra la preview de `develop`) · agente
-- [ ] **CI del PR del snapshot (`sync-skills-sh.yml`):** resuelto en `ci/sync-skills-sh-dispara-ci` (aprobado por el humano el 2026-12-11): tras publicar, el bot lanza `ci.yml` con `workflow_dispatch` sobre `chore/skills-sh-snapshot`. Tras fusionar, el PR #44 se desbloquea en la siguiente publicación del snapshot (la rama se reconstruye sobre `develop`, que ya tiene `ci.yml`); si urge, lanzar a mano «Sync skills.sh fallback snapshot» · agente
+- [x] **CI del PR del snapshot (`sync-skills-sh.yml`):** resuelto (#53). Verificado el 2026-12-17: el PR #78 del snapshot recibió el CI y se fusionó.
 - [x] **PRs de Dependabot con saltos mayores (#48–#51):** resueltos con migraciones manuales (TypeScript 7, lucide 1.x, Vite 8 + plugin-react 6).
 - [x] **Añadir `test-effects-page.mjs` a la tabla de suites de `docs/rules/testing.md`** (comprobado en la 009: ya estaba) (E2E e interfaz). No se tocó por ser `docs/rules/` (requiere permiso) · humano + agente
-- [ ] **005 · Guía vs. sin guía en la portada (`feat/005-guia-vs-sin-guia`, worktree `ai-skills-studio-005`):** rediseño en espejo (C8–C12) integrado sobre la 004; criterios C1–C12 en verde (`test-guide-showcase.mjs` 356/356) y `check.sh` completo en verde. Revisión `revisor`: APPROVE (importantes corregidos en `84a93f5`). Falta: rebase sobre `main` cuando se fusione el PR #32 y PR de 5 secciones con **squash** (`180a2a9` usa el tipo `test`) · agente + humano
+- [x] **005 · Guía vs. sin guía en la portada:** fusionada en `main` (PR #33), criterios C1–C12 en verde; marcada `hecho` en `features.json` el 2026-12-17.
 
 ## Pendiente
 - [ ] **Login de GitHub en local con el puerto nuevo 5391 (paso manual del humano, producción):** desde el 2026-12-17 el servidor de desarrollo usa `http://localhost:5391`. Hasta hacer estos pasos, el login de GitHub en local falla (el origen no coincide). Hacerlos en este orden · humano
