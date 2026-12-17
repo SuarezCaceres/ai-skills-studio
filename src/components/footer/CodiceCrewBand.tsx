@@ -372,10 +372,22 @@ export function CodiceCrewBand({
     }
     const bubble = bubbleRef.current;
     if (bubble && talking === lane.i) {
-      bubble.style.left = `${(((a.x - view.x) / view.w) * 100).toFixed(3)}%`;
+      const isLeft = a.x > view.x + view.w * 0.72;
+      const isRight = a.x < view.x + view.w * 0.2;
+      let leftPct = ((a.x - view.x) / view.w) * 100;
+      // Acota el globo al ancho del contenedor: la caja inclinada ±2° sobresalía ~3 px en 390 px.
+      const cw = bubble.parentElement?.clientWidth ?? 0;
+      const bw = bubble.offsetWidth;
+      if (cw > 0 && bw > 0 && bw + 12 < cw) {
+        const anchor = isLeft ? 0.88 : isRight ? 0.12 : 0.5;
+        const pad = 6;
+        const px = clamp((leftPct / 100) * cw, anchor * bw + pad, cw - (1 - anchor) * bw - pad);
+        leftPct = (px / cw) * 100;
+      }
+      bubble.style.left = `${leftPct.toFixed(3)}%`;
       bubble.style.top = `${(((y - size - 10 - view.y) / view.h) * 100).toFixed(3)}%`;
-      bubble.classList.toggle('is-left', a.x > view.x + view.w * 0.72);
-      bubble.classList.toggle('is-right', a.x < view.x + view.w * 0.2);
+      bubble.classList.toggle('is-left', isLeft);
+      bubble.classList.toggle('is-right', isRight);
     }
   };
 
