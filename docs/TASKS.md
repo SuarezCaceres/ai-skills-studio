@@ -6,7 +6,7 @@
 ## En curso
 - [x] **009 · CI en GitHub y pruebas de entorno** · cerrada el 2026-12-11: los 9 criterios pasan. El smoke automático corrió solo tras fusionar el #55 (6/6 contra la preview de `develop`) · agente
 - [ ] **CI del PR del snapshot (`sync-skills-sh.yml`):** resuelto en `ci/sync-skills-sh-dispara-ci` (aprobado por el humano el 2026-12-11): tras publicar, el bot lanza `ci.yml` con `workflow_dispatch` sobre `chore/skills-sh-snapshot`. Tras fusionar, el PR #44 se desbloquea en la siguiente publicación del snapshot (la rama se reconstruye sobre `develop`, que ya tiene `ci.yml`); si urge, lanzar a mano «Sync skills.sh fallback snapshot» · agente
-- [ ] **PRs de Dependabot con saltos mayores (#48–#51):** TypeScript 5.7 → 7.0, Vite 6 → 8, `lucide-react` 0.475 → 1.89 y `@vitejs/plugin-react` 4 → 6. El CI los valida, pero conviene revisarlos uno a uno (Vite 8 y TypeScript 7 pueden romper la configuración) · humano + agente
+- [x] **PRs de Dependabot con saltos mayores (#48–#51):** resueltos con migraciones manuales (TypeScript 7, lucide 1.x, Vite 8 + plugin-react 6).
 - [x] **Añadir `test-effects-page.mjs` a la tabla de suites de `docs/rules/testing.md`** (comprobado en la 009: ya estaba) (E2E e interfaz). No se tocó por ser `docs/rules/` (requiere permiso) · humano + agente
 - [ ] **005 · Guía vs. sin guía en la portada (`feat/005-guia-vs-sin-guia`, worktree `ai-skills-studio-005`):** rediseño en espejo (C8–C12) integrado sobre la 004; criterios C1–C12 en verde (`test-guide-showcase.mjs` 356/356) y `check.sh` completo en verde. Revisión `revisor`: APPROVE (importantes corregidos en `84a93f5`). Falta: rebase sobre `main` cuando se fusione el PR #32 y PR de 5 secciones con **squash** (`180a2a9` usa el tipo `test`) · agente + humano
 
@@ -24,7 +24,7 @@
 - [ ] **Globo de Codex a 390 px (008):** `.ccb-bubble.is-right` sobresale ~3 px por la izquierda cuando Codex está en el extremo izquierdo (cosmético, sin scroll horizontal). La suite tolera 8 px. Corregir en `CodiceCrewBand.tsx` · agente
 - [ ] **Revisión visual de `motion` 15, del contraste de `slate-500` y de los acordeones del ecosistema (#66, #76):** nadie las ha mirado a ojo; se publican con la próxima promoción · humano
 - [x] **Migración: `lucide-react` 0.475 → 1.x** · hecho el 2026-12-17 (#74): icono `Github` propio en `src/components/icons/GithubIcon.ts` · agente
-- [ ] **Migración: Vite 6 → 8 + `@vitejs/plugin-react` 4 → 6 (Dependabot #48 y #50, cerrados):** van juntos (cada uno exige la versión del otro de Vite). Vite 8 cambia de motor y toca `vite.config.ts` con los plugins de zona blindada: necesita aprobación y spec propia · humano + agente
+- [x] **Migración: Vite 6 → 8 + `@vitejs/plugin-react` 6:** hecha el 2026-12-17 (PR #81): `manualChunks` → `codeSplitting.groups` y `esbuild` como devDependency. Plugins blindados intactos. E2E y Lighthouse en verde.
 - [x] **Migración: TypeScript 5.7 → 7** · hecho el 2026-12-17 (#75): `--ignoreConfig` en la comprobación de `api/` de `check.sh` · agente
 - [x] **Accesibilidad · 62 violaciones de la línea base** · hecho el 2026-12-17 (#76): la línea base queda en 0 entradas (contraste de `slate-500` y otros, `aria-required-children` y `label-content-name-mismatch`) · agente
 - [ ] **Rendimiento móvil de la portada (009):** Lighthouse en CI mide rendimiento ≈ 0,50, LCP ≈ 5,7 s y TBT de 0,5 a 2 s (el fondo animado y la carga inicial saturan el hilo en móvil). El presupuesto de `lighthouserc.json` solo impide empeorar; mejorar y luego endurecer el presupuesto · agente + humano
