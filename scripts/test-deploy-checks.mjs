@@ -11,6 +11,8 @@ import {
   isForbiddenHost,
   isAllowedLoadTarget,
   isProductionHost,
+  SMOKE_URLS,
+  smokeUrlFor,
   summarize,
 } from './lib/deploy-checks.mjs';
 
@@ -130,6 +132,21 @@ test('isForbiddenHost corta GitHub, YouTube y Gemini con sus subdominios', () =>
 });
 
 console.log('deploy-checks · smoke (C4)');
+
+test('smokeUrlFor: la punta de main va a producción y la de develop a su preview', () => {
+  const heads = { main: 'aaa', develop: 'bbb' };
+  assert.equal(smokeUrlFor('aaa', heads), SMOKE_URLS.main);
+  assert.equal(smokeUrlFor('bbb', heads), SMOKE_URLS.develop);
+  assert.equal(isProductionHost(SMOKE_URLS.main), true);
+  assert.equal(isAllowedLoadTarget(SMOKE_URLS.develop), true);
+});
+
+test('smokeUrlFor: otra rama, un commit superado o datos vacíos no se comprueban', () => {
+  assert.equal(smokeUrlFor('ccc', { main: 'aaa', develop: 'bbb' }), null);
+  assert.equal(smokeUrlFor('', { main: '', develop: '' }), null);
+  assert.equal(smokeUrlFor(undefined, {}), null);
+  assert.equal(smokeUrlFor('aaa', undefined), null);
+});
 
 test('checkSecurityHeaders acepta las cabeceras de producción (Headers u objeto, sin distinguir mayúsculas)', () => {
   const plain = {

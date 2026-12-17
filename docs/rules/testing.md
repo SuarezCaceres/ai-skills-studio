@@ -18,8 +18,8 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 ## CI y pruebas contra despliegues reales (spec 009)
 | Nivel | Dónde corre | Qué valida |
 |---|---|---|
-| **CI de PR** | GitHub Actions, `.github/workflows/ci.yml`, en cada PR hacia `develop`/`main` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), job `e2e` (`check.sh --e2e`) y job `lighthouse` (portada móvil con presupuesto en `lighthouserc.json`). Los tres son checks obligatorios. |
-| **Smoke tras desplegar** | `smoke-deploy.yml`, con cada `repository_dispatch` `vercel.deployment.success` que envía Vercel (el workflow debe estar en `develop`); en local `node scripts/smoke-deploy.mjs <url>` | Portada 200, cabeceras de seguridad, SPA montada, consola limpia, `api/skills-sh` sin 5xx propios y CORS de `api/github-oauth`. |
+| **CI de PR** | GitHub Actions, `.github/workflows/ci.yml`, en cada PR hacia `develop`/`main` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), job `lighthouse` (portada móvil con presupuesto en `lighthouserc.json`) y job `e2e` (`check.sh --e2e`, 10-12 min). `rapido` y `lighthouse` son obligatorios en `develop`; `e2e` solo corre en los PR hacia `main` (obligatorio ahí), en cada push a `develop` (aviso, no bloquea) y a mano. |
+| **Smoke tras desplegar** | `smoke-deploy.yml`, cuando el estado de commit «Vercel» termina con éxito en la punta de `main` (producción) o de `develop` (su preview); las demás ramas no tienen smoke automático; en local `node scripts/smoke-deploy.mjs <url>` | Portada 200, cabeceras de seguridad, SPA montada, consola limpia, `api/skills-sh` sin 5xx propios y CORS de `api/github-oauth`. |
 | **Carga** | `load-test.yml`, solo a mano; k6 con `scripts/load/api-load.js` | Latencia p95, 5xx y aprovechamiento de la caché del CDN en `api/*` de una preview. |
 | **Dependencias y código** | Dependabot (`.github/dependabot.yml`) y `codeql.yml` | Actualizaciones semanales hacia `develop` y análisis estático de seguridad. |
 
@@ -31,6 +31,13 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 - Las capturas diagnósticas generadas por Playwright se guardan únicamente de forma temporal en `shots/` (directorio ignorado por Git; nunca commitear capturas de ejecución).
 - Toda funcionalidad nueva debe incluir pruebas unitarias para sus reglas puras, pruebas de servicio si toca integración con el catálogo/GitHub y al menos una prueba E2E por cada criterio de aceptación visible para la persona usuaria.
 - Todo bug corregido debe ir acompañado de una prueba que fallaba antes del arreglo.
+
+## Dónde se ejecuta cada prueba (regla del humano, 2026-12-11)
+- **Las pruebas pesadas se verifican en GitHub, no a mano en local.** El E2E completo (13 suites de Playwright, 10-12 min) corre en el CI cuando se abre el PR de promoción `develop → main` o un `hotfix/*`; ahí es check obligatorio.
+- **Los PR hacia `develop` solo pasan `rapido` y `lighthouse`.** No se espera al E2E para fusionarlos; el CI lo ejecuta además tras cada fusión en `develop` como aviso que no bloquea.
+- **En local, el agente corre `./scripts/check.sh --rapido` y las suites que toca el cambio.** `./scripts/check.sh` completo solo si el humano lo pide o para depurar un fallo del CI.
+- **No se promueve a `main` con el E2E en rojo.** Un fallo del aviso en `develop` se arregla con un `fix/*` antes de la siguiente promoción.
+- **Cualquier cambio de esta política** (qué checks son obligatorios en cada rama, o qué corre en cada PR) lo decide el humano y se refleja a la vez en `ci.yml`, la protección de ramas, este archivo, el ADR 0004 y `AGENTS.md`.
 
 ## Regla inquebrantable de aislamiento de red
 - **NINGUNA prueba automatizada puede realizar peticiones reales a `api.github.com`, `github.com`, `youtube.com` (`youtube-nocookie.com`) ni `generativelanguage.googleapis.com`.**
