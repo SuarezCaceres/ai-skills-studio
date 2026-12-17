@@ -62,7 +62,7 @@ Cuando una tarea abarque varias áreas, requiera planificación por etapas o per
 | Preparar entorno y hooks | `./init.sh` |
 | Verificación rápida (tipos + 12 suites Node, ~10 s) | `./scripts/check.sh --rapido` |
 | Verificación completa (+ build + 13 suites Playwright) | `./scripts/check.sh` |
-| Solo E2E (lo usa el job `e2e` del CI) | `./scripts/check.sh --e2e` |
+| Solo E2E (en el CI solo al promover a `main`; tabla en `docs/rules/testing.md`) | `./scripts/check.sh --e2e` |
 | Smoke de solo lectura contra un despliegue | `node scripts/smoke-deploy.mjs <url>` |
 | Prueba de carga de `api/*` (solo previews; Actions → «Prueba de carga (api)») | `k6 run -e TARGET_URL=<url> scripts/load/api-load.js` |
 | Regenerar la línea base de accesibilidad (revisar el diff) | `node scripts/test-a11y-axe.mjs --actualizar-linea-base` |

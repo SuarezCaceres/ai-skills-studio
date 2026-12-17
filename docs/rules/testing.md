@@ -32,7 +32,28 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 - Toda funcionalidad nueva debe incluir pruebas unitarias para sus reglas puras, pruebas de servicio si toca integración con el catálogo/GitHub y al menos una prueba E2E por cada criterio de aceptación visible para la persona usuaria.
 - Todo bug corregido debe ir acompañado de una prueba que fallaba antes del arreglo.
 
-## Dónde se ejecuta cada prueba (regla del humano, 2026-12-11)
+## Dónde se ejecuta cada prueba (regla del humano, 2026-12-11 y 2026-12-17)
+
+**Tabla de referencia. Es la política vigente: no se añade nada a una fila sin que el humano lo decida.**
+
+| Momento | Qué corre | Cuánto tarda |
+|---|---|---|
+| Cada commit (hook `pre-commit`) | `check.sh --rapido`: tipos y las 12 suites Node | ~10 s |
+| PR de una rama a `develop` | Job `rapido`: `check.sh --rapido` y `npm audit --omit=dev --audit-level=high` | ~25 s |
+| PR de `develop` a `main` (promoción) o de un `hotfix/*` a `main` | `rapido` + `e2e` (13 suites Playwright) + `lighthouse` + CodeQL | ~12 min |
+| Tras desplegar `main` o `develop` (estado «Vercel» en éxito) | Smoke de solo lectura contra la URL desplegada | ~1 min |
+| Cada lunes | CodeQL y Dependabot | - |
+| A mano (`gh workflow run ci.yml --ref <rama>`) | `rapido` + `e2e` + `lighthouse` sobre esa rama; obligatorio antes de fusionar un PR de Dependabot que toque dependencias de la app | ~12 min |
+| A mano (Actions → «Prueba de carga (api)») | Carga con k6, solo contra previews | ~2 min |
+
+**Checks obligatorios:** `develop` exige `rapido`; `main` exige `rapido`, `e2e` y `lighthouse`.
+
+**Cómo aplicarla:**
+- **Agente:** antes de abrir un PR a `develop` corre solo `./scripts/check.sh --rapido` (y las suites que toca el cambio). Nunca el E2E completo en local salvo que el humano lo pida.
+- **Humano:** fusiona los PR a `develop` en cuanto `rapido` esté en verde y revisa a fondo al promover.
+- **Un job omitido (`skipped`) cuenta como superado** para los checks obligatorios; por eso `e2e` y `lighthouse` no bloquean los PR a `develop`.
+
+**Detalle de la política:**
 - **Las pruebas pesadas se verifican en GitHub, no a mano en local.** El E2E completo (13 suites de Playwright, 10-12 min) corre en el CI cuando se abre el PR de promoción `develop → main` o un `hotfix/*`; ahí `e2e` y `lighthouse` son checks obligatorios.
 - **Los PR hacia `develop` solo pasan `rapido`** (~25 s). `e2e`, `lighthouse` y CodeQL corren solo en los PR hacia `main`, o a mano con `gh workflow run ci.yml --ref <rama>` (obligatorio hacerlo antes de fusionar un PR de Dependabot que toque dependencias de la app).
 - **En local, el agente corre `./scripts/check.sh --rapido` y las suites que toca el cambio.** `./scripts/check.sh` completo solo si el humano lo pide o para depurar un fallo del CI.
