@@ -18,10 +18,10 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 ## CI y pruebas contra despliegues reales (spec 009)
 | Nivel | Dónde corre | Qué valida |
 |---|---|---|
-| **CI de PR** | GitHub Actions, `.github/workflows/ci.yml`, en cada PR hacia `develop`/`main` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`), job `lighthouse` (portada móvil con presupuesto en `lighthouserc.json`) y job `e2e` (`check.sh --e2e`, 10-12 min). `rapido` y `lighthouse` son obligatorios en `develop`; `e2e` solo corre en los PR hacia `main` (obligatorio ahí), en cada push a `develop` (aviso, no bloquea) y a mano. |
+| **CI de PR** | GitHub Actions, `.github/workflows/ci.yml` | Job `rapido` (`check.sh --rapido` + `npm audit --omit=dev --audit-level=high`) en cada PR hacia `develop`/`main`; jobs `e2e` (`check.sh --e2e`, 10-12 min) y `lighthouse` (portada móvil, presupuesto en `lighthouserc.json`) solo en los PR hacia `main` y a mano. `rapido` es obligatorio en `develop`; en `main` lo son los tres. |
 | **Smoke tras desplegar** | `smoke-deploy.yml`, cuando el estado de commit «Vercel» termina con éxito en la punta de `main` (producción) o de `develop` (su preview); las demás ramas no tienen smoke automático; en local `node scripts/smoke-deploy.mjs <url>` | Portada 200, cabeceras de seguridad, SPA montada, consola limpia, `api/skills-sh` sin 5xx propios y CORS de `api/github-oauth`. |
 | **Carga** | `load-test.yml`, solo a mano; k6 con `scripts/load/api-load.js` | Latencia p95, 5xx y aprovechamiento de la caché del CDN en `api/*` de una preview. |
-| **Dependencias y código** | Dependabot (`.github/dependabot.yml`) y `codeql.yml` | Actualizaciones semanales hacia `develop` y análisis estático de seguridad. |
+| **Dependencias y código** | Dependabot (`.github/dependabot.yml`) y `codeql.yml` | Actualizaciones semanales hacia `develop`; el análisis estático de seguridad corre en los PR hacia `main`, en cada push a `main` y los lunes. |
 
 - **Regla de solo lectura:** toda prueba contra un despliegue real (preview o producción) se limita a `GET`/`OPTIONS` o a peticiones que la propia función rechaza. Nunca inicia sesión, nunca publica en el catálogo y corta cualquier petición a los hosts prohibidos de la sección siguiente.
 - **La carga nunca apunta a producción:** `isAllowedLoadTarget()` (`scripts/lib/deploy-checks.mjs`) es una lista de permitidos que solo acepta `localhost` y el alias de rama de una preview (`codice-oauth-git-<rama>-…`, nunca `main`). Rechaza la URL única de un despliegue porque podría ser de producción. Tampoco genera tráfico sostenido hacia terceros: el escenario cacheable repite un conjunto fijo y pequeño de URLs para que responda el CDN y no `skills.sh`.
@@ -32,11 +32,32 @@ Estas reglas son obligatorias y mandan sobre cualquier skill de pruebas de terce
 - Toda funcionalidad nueva debe incluir pruebas unitarias para sus reglas puras, pruebas de servicio si toca integración con el catálogo/GitHub y al menos una prueba E2E por cada criterio de aceptación visible para la persona usuaria.
 - Todo bug corregido debe ir acompañado de una prueba que fallaba antes del arreglo.
 
-## Dónde se ejecuta cada prueba (regla del humano, 2026-12-11)
-- **Las pruebas pesadas se verifican en GitHub, no a mano en local.** El E2E completo (13 suites de Playwright, 10-12 min) corre en el CI cuando se abre el PR de promoción `develop → main` o un `hotfix/*`; ahí es check obligatorio.
-- **Los PR hacia `develop` solo pasan `rapido` y `lighthouse`.** No se espera al E2E para fusionarlos; el CI lo ejecuta además tras cada fusión en `develop` como aviso que no bloquea.
+## Dónde se ejecuta cada prueba (regla del humano, 2026-12-11 y 2026-12-17)
+
+**Tabla de referencia. Es la política vigente: no se añade nada a una fila sin que el humano lo decida.**
+
+| Momento | Qué corre | Cuánto tarda |
+|---|---|---|
+| Cada commit (hook `pre-commit`) | `check.sh --rapido`: tipos y las 12 suites Node | ~10 s |
+| PR de una rama a `develop` | Job `rapido`: `check.sh --rapido` y `npm audit --omit=dev --audit-level=high` | ~25 s |
+| PR de `develop` a `main` (promoción) o de un `hotfix/*` a `main` | `rapido` + `e2e` (13 suites Playwright) + `lighthouse` + CodeQL | ~12 min |
+| Tras desplegar `main` o `develop` (estado «Vercel» en éxito) | Smoke de solo lectura contra la URL desplegada | ~1 min |
+| Cada lunes | CodeQL y Dependabot | - |
+| A mano (`gh workflow run ci.yml --ref <rama>`) | `rapido` + `e2e` + `lighthouse` sobre esa rama; obligatorio antes de fusionar un PR de Dependabot que toque dependencias de la app | ~12 min |
+| A mano (Actions → «Prueba de carga (api)») | Carga con k6, solo contra previews | ~2 min |
+
+**Checks obligatorios:** `develop` exige `rapido`; `main` exige `rapido`, `e2e` y `lighthouse`.
+
+**Cómo aplicarla:**
+- **Agente:** antes de abrir un PR a `develop` corre solo `./scripts/check.sh --rapido` (y las suites que toca el cambio). Nunca el E2E completo en local salvo que el humano lo pida.
+- **Humano:** fusiona los PR a `develop` en cuanto `rapido` esté en verde y revisa a fondo al promover.
+- **Un job omitido (`skipped`) cuenta como superado** para los checks obligatorios; por eso `e2e` y `lighthouse` no bloquean los PR a `develop`.
+
+**Detalle de la política:**
+- **Las pruebas pesadas se verifican en GitHub, no a mano en local.** El E2E completo (13 suites de Playwright, 10-12 min) corre en el CI cuando se abre el PR de promoción `develop → main` o un `hotfix/*`; ahí `e2e` y `lighthouse` son checks obligatorios.
+- **Los PR hacia `develop` solo pasan `rapido`** (~25 s). `e2e`, `lighthouse` y CodeQL corren solo en los PR hacia `main`, o a mano con `gh workflow run ci.yml --ref <rama>` (obligatorio hacerlo antes de fusionar un PR de Dependabot que toque dependencias de la app).
 - **En local, el agente corre `./scripts/check.sh --rapido` y las suites que toca el cambio.** `./scripts/check.sh` completo solo si el humano lo pide o para depurar un fallo del CI.
-- **No se promueve a `main` con el E2E en rojo.** Un fallo del aviso en `develop` se arregla con un `fix/*` antes de la siguiente promoción.
+- **No se promueve a `main` con el E2E en rojo.** Un fallo en el PR de promoción se arregla con un `fix/*` hacia `develop` y la promoción se vuelve a ejecutar (como `develop` ya no ejecuta el E2E, un fallo aparece recién ahí: aceptado a cambio de velocidad).
 - **Cualquier cambio de esta política** (qué checks son obligatorios en cada rama, o qué corre en cada PR) lo decide el humano y se refleja a la vez en `ci.yml`, la protección de ramas, este archivo, el ADR 0004 y `AGENTS.md`.
 
 ## Regla inquebrantable de aislamiento de red

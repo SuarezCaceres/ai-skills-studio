@@ -2,12 +2,13 @@ name: CodeQL
 
 # Spec 009 · C8. Análisis estático de seguridad de JavaScript/TypeScript (src/, api/, scripts/).
 # Las alertas aparecen en Security → Code scanning. No es un check obligatorio.
+# Solo corre en los PR hacia `main`, en cada push a `main` y el lunes (política de pruebas largas solo al promover).
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [main]
   push:
-    branches: [develop]
+    branches: [main]
   schedule:
     - cron: '0 6 * * 1'
 
@@ -17,7 +18,7 @@ permissions:
 
 concurrency:
   group: codeql-${{ github.event.pull_request.number || github.ref }}
-  # En PRs se cancela el análisis viejo; en develop y en el semanal se deja terminar cada uno.
+  # En PRs se cancela el análisis viejo; en main y en el semanal se deja terminar cada uno.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -32,12 +33,12 @@ jobs:
           persist-credentials: false
 
       - name: Inicializar CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           queries: security-extended
 
       - name: Analizar
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:javascript-typescript
