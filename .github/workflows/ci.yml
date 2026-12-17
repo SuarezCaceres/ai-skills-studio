@@ -1,7 +1,9 @@
 name: CI
 
 # Spec 009 · Ejecuta en GitHub las mismas verificaciones que ./scripts/check.sh.
-# Los jobs `rapido` y `e2e` son checks obligatorios en develop y main.
+# Política (decisión del humano, 2026-12-11 y 2026-12-17): los PR hacia `develop` solo ejecutan `rapido`;
+# `e2e` y `lighthouse` (las pruebas largas) solo corren en los PR hacia `main` (promoción y hotfix) y a mano.
+# `rapido` es check obligatorio en develop y main; `e2e` y `lighthouse` lo son solo en main.
 # Ninguna prueba toca api.github.com, github.com ni youtube.com reales
 # (docs/rules/testing.md): las suites usan los simuladores de scripts/lib/.
 
@@ -61,10 +63,9 @@ jobs:
 
   e2e:
     name: e2e
-    # El E2E completo tarda 10-12 min. En los PR hacia `develop` no corre (basta `rapido` + `lighthouse`);
-    # sí corre en los PR hacia `main` (promoción y hotfix, donde es check obligatorio), en cada push a
-    # `develop` (aviso temprano, no bloquea nada) y a mano. Un job omitido cuenta como superado.
-    if: github.event_name != 'pull_request' || github.base_ref == 'main'
+    # El E2E completo tarda 10-12 min. Solo corre en los PR hacia `main` (obligatorio ahí) y a mano
+    # (`gh workflow run ci.yml --ref <rama>`, p. ej. para probar un PR de Dependabot). Un job omitido cuenta como superado.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -108,6 +109,8 @@ jobs:
 
   lighthouse:
     name: lighthouse
+    # Igual que `e2e`: solo en los PR hacia `main` y a mano.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
