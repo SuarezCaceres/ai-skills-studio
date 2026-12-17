@@ -29,4 +29,4 @@ El detalle de arquitectura e infraestructura está en `docs/stack/backend.md`.
 
 ## Lecciones aprendidas
 - 2026-11 · Retraso e inconsistencia de `max-age=60` al listar GitHub Issues recién creados → Forzar relectura sin caché HTTP tras escrituras propias y fusionar temporalmente con `recentAnchors` hasta que la API pública refleje el Issue.
-- 2026-11 · Rechazo de OAuth en desarrollo al abrir `127.0.0.1` o IP de red local → Usar siempre `http://localhost:5173` en desarrollo local para que el `Origin` y el `redirect_uri` coincidan exactamente con la OAuth App y con `ALLOWED_ORIGINS`.
+- 2026-11 · Rechazo de OAuth en desarrollo al abrir `127.0.0.1` o IP de red local → Usar siempre `http://localhost:5391` (puerto fijo desde 2026-12-17; antes 5173) en desarrollo local para que el `Origin` y el `redirect_uri` coincidan exactamente con la OAuth App y con `ALLOWED_ORIGINS`.

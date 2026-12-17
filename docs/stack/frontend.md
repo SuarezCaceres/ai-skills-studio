@@ -17,7 +17,7 @@ Las reglas obligatorias de interfaz, accesibilidad y diseño viven en `docs/rule
 ## Comandos
 | Acción | Comando |
 |--------|---------|
-| Desarrollo (servidor Vite en puerto `5173`) | `npm run dev` |
+| Desarrollo (servidor Vite en el puerto fijo `5391`; `npm run preview` usa el `5392`) | `npm run dev` |
 | Build de producción (tipos + bundle en `dist/`) | `npm run build` (`tsc -b && vite build`) |
 | Lint | *Pendiente de configurar* (registrado en `docs/TASKS.md`) |
 | Verificación de tipos | `npx tsc -b` |
