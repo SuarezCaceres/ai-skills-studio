@@ -53,7 +53,7 @@ export const CodiceStudio: React.FC<CodiceStudioProps> = ({
                     STUDIO
                   </span>
                 </div>
-                <p className="text-[10px] text-[#94A3B8]/70 hidden sm:block tracking-wider uppercase">
+                <p className="text-[10px] text-[#94A3B8] hidden sm:block tracking-wider uppercase">
                   Clases del equipo
                 </p>
               </div>

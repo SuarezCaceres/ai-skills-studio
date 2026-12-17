@@ -128,9 +128,8 @@ export const EcosystemModulesShowcase: React.FC = () => {
 
         <div
           className="eco-list"
-          role="tablist"
+          role="group"
           aria-label="Módulos del ecosistema de Códice Studio"
-          aria-orientation="vertical"
           onKeyDown={handleKeyDown}
         >
           {ECOSYSTEM_MODULES.map((item, idx) => {
@@ -146,11 +145,8 @@ export const EcosystemModulesShowcase: React.FC = () => {
                   }}
                   id={`eco-tab-${item.id}`}
                   type="button"
-                  role="tab"
-                  aria-selected={isSelected}
                   aria-expanded={isSelected}
                   aria-controls={`eco-panel-${item.id}`}
-                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => setActiveIndex(idx)}
                   className="eco-trigger"
                 >
@@ -184,7 +180,7 @@ export const EcosystemModulesShowcase: React.FC = () => {
 
       <div
         className="eco-right"
-        role="tabpanel"
+        role="region"
         aria-labelledby={`eco-tab-${active.id}`}
       >
         <div className="eco-preview-frame">
