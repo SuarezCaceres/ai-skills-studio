@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · chore/cierre-opcionales
+- **Hecho:** tareas opcionales con 3 subagentes: globo de Codex a 390 px (#86), rendimiento móvil de la portada (#87, presupuesto Lighthouse endurecido a 0,65), auditoría de la 003 y guía de rate limit (#85). `.gitlab-ci.yml` eliminado (#83) y staging aislado descartado (#84).
+- **Verificación:** `check.sh --rapido` y `ci.yml` completo en verde en cada rama antes de fusionar.
+- **Pendiente:** promover `develop` → `main` (humano); reglas de rate limit en el dashboard de Vercel; login local con el puerto 5391; feature `001` (requiere aprobar spec y plan).
+- **Problemas:** una de las 5 ejecuciones de Lighthouse en CI salió con 0,53; el presupuesto usa la mediana. Vigilar si el límite de 0,65 da falsos fallos.
+
 ## 2026-12-17 · Claude Code · chore/vite-8
 - **Hecho:** PR #80 fusionado en `main` (smoke de producción 6/6). Migración a Vite 8 + plugin-react 6 (#81): `rolldownOptions.output.codeSplitting.groups` en lugar de `manualChunks`, `esbuild` como devDependency (15 scripts lo importan).
 - **Verificación:** `check.sh --rapido` OK; `ci.yml` manual en la rama: rapido, e2e y lighthouse en verde.
