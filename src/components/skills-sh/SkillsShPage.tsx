@@ -6,7 +6,6 @@ import {
   ChevronRight,
   ExternalLink,
   Flame,
-  Github,
   Info,
   RefreshCw,
   Search,
@@ -14,6 +13,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import { useCatalog } from '../../hooks/useCatalog';
 import { skillsShService } from '../../services/skillsShService';
 import type {

@@ -10,7 +10,7 @@
     "test": "node scripts/test-interfaces-playwright.mjs && node scripts/test-interactions-playwright.mjs && node scripts/test-catalog-install-translate.mjs && node scripts/test-skill-upload.mjs && node scripts/test-catalog-integration.mjs && node scripts/test-lessons-store.mjs && node scripts/test-lesson-sharing.mjs && node scripts/test-lesson-sharing-service.mjs && node scripts/test-component-assignments.mjs && node scripts/test-components-page.mjs && node scripts/test-components-assign.mjs && node scripts/test-lessons.mjs && node scripts/test-lessons-share.mjs && node scripts/test-guide-showcase.mjs"
   },
   "dependencies": {
-    "lucide-react": "^0.577.0",
+    "lucide-react": "^1.94.0",
     "motion": "^15.0.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
@@ -23,7 +23,7 @@
     "@vitejs/plugin-react": "^5.2.0",
     "playwright": "^1.66.0",
     "tailwindcss": "^4.0.9",
-    "typescript": "~5.7.2",
+    "typescript": "^7.0.2",
     "vite": "^6.2.0"
   }
 }

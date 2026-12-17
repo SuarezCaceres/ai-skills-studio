@@ -190,7 +190,7 @@ function skillsShDevProxy(): Plugin {
         }
         const localOrigin = `http://${rawHost}`;
         const allowedOrigins = Array.from(
-          new Set([localOrigin, 'http://localhost:5173', 'http://127.0.0.1:5173'])
+          new Set([localOrigin, 'http://localhost:5391', 'http://127.0.0.1:5391'])
         );
         const headers = new Headers();
         headers.set(
@@ -222,14 +222,18 @@ export default defineConfig(({ mode }) => {
   base: './',
   plugins: [...preservePublicKitAssets(), stripKitHtml(), skillsShDevProxy(), cspConnectSrc(env.VITE_GITHUB_OAUTH_URL ?? ''), react(), tailwindcss()],
   server: {
-    port: 5173,
+    // Puerto fijo propio del proyecto (docs/rules/testing.md): 5173/5174 los ocupan otros proyectos.
+    // strictPort: si estuviera ocupado falla en vez de saltar a otro y romper el origen del login de GitHub.
+    port: 5391,
+    strictPort: true,
     headers: securityHeaders,
   },
   optimizeDeps: {
     entries: ['src/main.tsx'],
   },
   preview: {
-    port: 5173,
+    port: 5392,
+    strictPort: true,
     headers: securityHeaders,
   },
   build: {

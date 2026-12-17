@@ -13,7 +13,7 @@ Detalle: `docs/project/PROJECT.md` · Arquitectura: `docs/project/ARCHITECTURE.m
 src/              SPA en React 19 + TS + Tailwind v4 (componentes, hooks, services, types, ui-kit)
 public/assets/    kit editorial estático tasteskill 2.5.1 (ZONA BLINDADA: no mover ni importar en TS)
 api/              función serverless de Vercel (`github-oauth.ts`: único lugar con client secret)
-scripts/          sensor `check.sh`, 25 suites de prueba (12 Node + 13 Playwright), smoke, carga k6, fixtures y miniaturas
+scripts/          sensor `check.sh`, 26 suites de prueba (12 Node + 14 Playwright), smoke, carga k6, fixtures y miniaturas
 docs/             contexto, stack, reglas, specs, ADRs, `catalog-setup.md`, `features.json`, progreso
 .agents/skills/   skills del proyecto (Claude Code las ve vía `.claude/skills`)
 ```
@@ -61,12 +61,12 @@ Cuando una tarea abarque varias áreas, requiera planificación por etapas o per
 |--------|---------|
 | Preparar entorno y hooks | `./init.sh` |
 | Verificación rápida (tipos + 12 suites Node, ~10 s) | `./scripts/check.sh --rapido` |
-| Verificación completa (+ build + 13 suites Playwright) | `./scripts/check.sh` |
+| Verificación completa (+ build + 14 suites Playwright) | `./scripts/check.sh` |
 | Solo E2E (en el CI solo al promover a `main`; tabla en `docs/rules/testing.md`) | `./scripts/check.sh --e2e` |
 | Smoke de solo lectura contra un despliegue | `node scripts/smoke-deploy.mjs <url>` |
 | Prueba de carga de `api/*` (solo previews; Actions → «Prueba de carga (api)») | `k6 run -e TARGET_URL=<url> scripts/load/api-load.js` |
 | Regenerar la línea base de accesibilidad (revisar el diff) | `node scripts/test-a11y-axe.mjs --actualizar-linea-base` |
-| Servidor de desarrollo (OAuth requiere `:5173`) | `npm run dev` |
+| Servidor de desarrollo (puerto fijo `:5391`; el login de GitHub exige ese origen) | `npm run dev` |
 | Build de producción (`tsc -b && vite build`) | `npm run build` |
 | Regenerar miniaturas del kit UI (`≤ 40 KB`) | `node scripts/capture-components.mjs` |
 

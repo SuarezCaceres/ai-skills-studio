@@ -1,7 +1,7 @@
 # 🧠 Códice Studio · Ecosistema Neuronal IA
 
 [![React 19](https://img.shields.io/badge/React-19.0.0-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7.2-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-6.2.0-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vitejs.dev/)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4.0.9-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![GitLab CI/CD](https://img.shields.io/badge/GitLab_CI%2FCD-Passing-FC6D26?style=flat-square&logo=gitlab&logoColor=white)](https://gitlab.com/SuarezCaceres/ai-skills-studio/-/pipelines)
@@ -180,7 +180,7 @@ npm install
 
 # 3. Iniciar el servidor de desarrollo
 npm run dev
-# Acceder en: http://localhost:5173/
+# Acceder en: http://localhost:5391/
 
 # 4. Compilar para producción (validación de TypeScript + Vite)
 npm run build

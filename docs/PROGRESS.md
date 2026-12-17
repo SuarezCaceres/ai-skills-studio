@@ -11,6 +11,12 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · `chore/cierre-tareas-agente`
+- **Hecho:** cuatro tareas del agente, en PRs separados con su E2E completo lanzado a mano antes de fusionar (los PR a `develop` ya no lo corren): `lucide-react` 1.x con icono `Github` propio (#74), TypeScript 7 con `--ignoreConfig` (#75), accesibilidad con la línea base de 62 a 0 (#76) y la suite Playwright de la banda 008 con 130 comprobaciones (#77). Dos subagentes en worktrees aislados hicieron la 008 y la accesibilidad; las migraciones las hizo el orquestador. Tras fusionar, TypeScript 7 y `lucide-react` 1.x se verificaron juntos (`npm ci`, build y `--rapido`). Antes: puerto fijo 5391 para el servidor de desarrollo (#72) y tabla de qué prueba corre en cada momento (#71); los PR a `develop` solo ejecutan `rapido`.
+- **Verificación:** E2E completo de cada rama en verde; la suite de accesibilidad pasa con 0 violaciones.
+- **Pendiente:** promoción a `main` (la fusiona el humano); revisión visual humana; pasos manuales del login de GitHub con el puerto 5391; globo de Codex a 390 px; vigilar la vista «Códice» de la suite de accesibilidad.
+- **Problemas:** la suite de accesibilidad dio un fallo intermitente en local mientras corrían otros procesos.
+
 ## 2026-12-17 · Claude Code · `chore/cierre-sesion-dependabot`
 - **Hecho:** el humano promovió a `main` (#60, con `e2e` en verde) y producción pasa el smoke 6/6. Fusionados en `develop` los PRs de Dependabot de bajo riesgo (#62, #63) y los de `motion` 15 (#66) y `@vitejs/plugin-react` 5.2 (#67), y el snapshot de skills.sh (#61). Como los PR a `develop` ya no ejecutan el E2E, se lanzó `ci.yml` a mano (`workflow_dispatch`) sobre cada rama de Dependabot antes de fusionar: los 4 pasaron `e2e`. Cerrados con «ignorar versión mayor» Vite 8 (#64) y TypeScript 6 (#65), que fallan por conflicto de dependencias y `TS5112`.
 - **Pendiente:** promover `develop` a `main` con lo anterior (el humano fusiona); migraciones de Vite, TypeScript y `lucide-react` en `TASKS.md`; revisión visual de animaciones tras `motion` 15.
