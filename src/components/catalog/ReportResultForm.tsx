@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Github, Loader2, Send } from 'lucide-react';
+import { Loader2, Send } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import type { GithubSession, ResultVerdict, SkillResultReport } from '../../types/catalog';
 import type { SpecificModelVersion } from '../../types/workspace';
 import { AI_BENCHMARK_MODELS } from '../../data/aiModelsData';

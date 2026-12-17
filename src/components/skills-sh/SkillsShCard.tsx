@@ -6,11 +6,11 @@ import {
   Download,
   ExternalLink,
   Eye,
-  Github,
   Globe,
   Loader2,
   TrendingUp,
 } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import type { SkillsShBusyKind, SkillsShEntry } from '../../types/skillsSh';
 
 export interface SkillsShCardProps {

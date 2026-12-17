@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { AlertCircle, Github, Loader2, RefreshCw, Search, Users, X } from 'lucide-react';
+import { AlertCircle, Loader2, RefreshCw, Search, Users, X } from 'lucide-react';
+import { Github } from '../icons/GithubIcon';
 import type { GithubSession } from '../../types/catalog';
 import { COMPONENT_REGISTRY, getComponentEntry } from '../../data/componentRegistry';
 import { LESSON_LEVELS } from '../../types/lessons';

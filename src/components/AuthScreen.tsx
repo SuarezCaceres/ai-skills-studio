@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Github, Lock, ShieldCheck, X } from 'lucide-react';
+import { Lock, ShieldCheck, X } from 'lucide-react';
+import { Github } from './icons/GithubIcon';
 import { useCatalog } from '../hooks/useCatalog';
 import './authModal.css';
 

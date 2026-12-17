@@ -10,10 +10,10 @@ import {
   LayoutTemplate,
   X,
   Trash2,
-  Github,
   Globe,
   Users,
 } from 'lucide-react';
+import { Github } from './icons/GithubIcon';
 import { AppPageRoute, UserAccount } from '../types/workspace';
 import { ObsidianBrandIcon } from './BrandIcons';
 import './navbarNotch.css';
