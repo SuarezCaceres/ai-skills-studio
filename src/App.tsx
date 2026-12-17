@@ -672,7 +672,7 @@ export function App() {
               <button
                 type="button"
                 onClick={handleErasePersonalData}
-                className="underline hover:text-white cursor-pointer"
+                className="cursor-pointer border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline hover:text-white"
               >
                 Borrar mis datos locales
               </button>
