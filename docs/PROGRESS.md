@@ -11,6 +11,11 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · `chore/cierre-sesion-dependabot`
+- **Hecho:** el humano promovió a `main` (#60, con `e2e` en verde) y producción pasa el smoke 6/6. Fusionados en `develop` los PRs de Dependabot de bajo riesgo (#62, #63) y los de `motion` 15 (#66) y `@vitejs/plugin-react` 5.2 (#67), y el snapshot de skills.sh (#61). Como los PR a `develop` ya no ejecutan el E2E, se lanzó `ci.yml` a mano (`workflow_dispatch`) sobre cada rama de Dependabot antes de fusionar: los 4 pasaron `e2e`. Cerrados con «ignorar versión mayor» Vite 8 (#64) y TypeScript 6 (#65), que fallan por conflicto de dependencias y `TS5112`.
+- **Pendiente:** promover `develop` a `main` con lo anterior (el humano fusiona); migraciones de Vite, TypeScript y `lucide-react` en `TASKS.md`; revisión visual de animaciones tras `motion` 15.
+- **Problemas:** al aprobar workflows del #61 aprobé también ejecuciones viejas de la rama del bot (solo CI sobre commits ya superados).
+
 ## 2026-12-11 · Claude Code · `chore/cierre-009`
 - **Hecho:** tras fusionar el #55, el despliegue de `develop` (`bd75cd3`) lanzó solo el smoke y pasó 6/6; C4 → `pasa: true` y la 009 → `hecho` (9/9).
 - **Pendiente:** el PR #44 del snapshot (aprobar los workflows del PR); revisar los PRs de Dependabot #46–#51; promover `develop` a `main` para que `main` reciba el #55 (el smoke ya corre desde `develop`, no urge); tareas nuevas en `TASKS.md` (accesibilidad, rendimiento móvil, rate limit, `.gitlab-ci.yml`, staging).
