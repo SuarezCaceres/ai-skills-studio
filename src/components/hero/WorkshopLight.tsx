@@ -203,6 +203,7 @@ export const WorkshopLight: React.FC<WorkshopLightProps> = ({
       let last = performance.now();
       let time = 0;
       let stale = false;
+      let lastDraw = 0;
 
       const readScroll = () => {
         if (!flagsRef.current.fixed) {
@@ -215,7 +216,10 @@ export const WorkshopLight: React.FC<WorkshopLightProps> = ({
       };
 
       const resize = () => {
-        const scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.72;
+        // En pantallas estrechas (móvil) el haz difuso se dibuja a menor resolución: el canvas se
+        // estira por CSS y el resultado visible es el mismo, con bastante menos coste de GPU.
+        const compact = window.innerWidth < 768;
+        const scale = Math.min(window.devicePixelRatio || 1, 1.5) * (compact ? 0.5 : 0.72);
         const width = Math.max(1, Math.round(canvas.clientWidth * scale));
         const height = Math.max(1, Math.round(canvas.clientHeight * scale));
         if (canvas.width !== width || canvas.height !== height) {
@@ -258,8 +262,11 @@ export const WorkshopLight: React.FC<WorkshopLightProps> = ({
       };
 
       const loop = (now: number) => {
-        draw(now);
         frame = window.requestAnimationFrame(loop);
+        // En móvil se limita a ~30 fps: el haz se mueve despacio y se libera el hilo principal.
+        if (window.innerWidth < 768 && now - lastDraw < 30) return;
+        lastDraw = now;
+        draw(now);
       };
 
       const stop = () => {

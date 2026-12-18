@@ -139,6 +139,27 @@ connect-src 'self' https://api.github.com https://TU-PROYECTO.vercel.app;
 4. Vota con 👍: la reacción se ve en el Issue ancla.
 5. Revisa que `git grep -i "client_secret\|ghp_\|gho_"` no encuentre credenciales y que el bundle de `dist/` no contenga el secreto.
 
+## Límite de peticiones por cliente en `api/*` (Vercel Firewall, solo dashboard)
+
+`ALLOWED_ORIGINS` (CORS) no es control de acceso: cualquier cliente que no sea un navegador puede enviar la cabecera `Origin` que quiera. Por eso `api/skills-sh` (que consulta `skills.sh` en cada fallo de caché) y `api/github-oauth` conviene limitarlas por IP.
+
+**Qué se evaluó (Vercel, 2026-12):**
+
+| Opción | Veredicto |
+|--------|-----------|
+| `vercel.json` (`routes[].mitigate`) | No sirve: solo admite las acciones `challenge` y `deny`; no hay `rateLimit` declarativo. |
+| Regla de rate limit del WAF (dashboard, CLI `vercel firewall` o REST API) | **Recomendada.** Se aplica en el borde, antes de ejecutar la función (no consume invocaciones). |
+| Límite en código con `@vercel/firewall` (`checkRateLimit`) | Exige una dependencia `npm` nueva y, aun así, una regla con el mismo ID creada en el dashboard. Solo compensa si se necesita limitar por clave propia (p. ej. usuario). |
+
+**Pasos (los aplica una persona; no se automatiza por API/MCP):**
+
+1. Vercel → proyecto → **Firewall** → **Configure** → **+ New Rule**.
+2. Regla `rate-limit-skills-sh`: condición *Request Path* **equals** `/api/skills-sh`. Acción **Rate Limit**, algoritmo *Fixed window*, ventana **60 s**, **120 peticiones** por *IP*; al excederse, **Deny** (429) con duración 1 min.
+3. Regla `rate-limit-github-oauth`: condición *Request Path* **equals** `/api/github-oauth`, ventana **60 s**, **30 peticiones** por IP, **Deny** 1 min (un inicio de sesión legítimo hace 1-2 llamadas).
+4. Primero guarda con acción **Log** y revisa en *Firewall → Traffic* que no se marca tráfico normal durante unos días; después cambia a **Deny** y pulsa **Publish** (los cambios se aplican al instante y se pueden revertir).
+5. Si se usa la prueba de carga (`scripts/load/api-load.js`: 20 VUs desde una sola IP, del orden de 1500 peticiones/min a `api/skills-sh`), las reglas la bloquearían: desactiva `rate-limit-skills-sh` mientras dure la prueba o añade una condición de exclusión (p. ej. cabecera `x-load-test` con un valor secreto que k6 envíe) antes de pasar a **Deny**. Los umbrales de arriba protegen el uso humano, no esa prueba.
+6. Verifica con `node scripts/smoke-deploy.mjs <url>` y un bucle corto de `curl` que, tras superar el umbral, llegan respuestas **429** y que a los 60 s se recupera el acceso.
+
 ## Comportamiento y límites que conviene conocer
 
 - **Límite de peticiones**: sin sesión, GitHub permite 60 por hora por IP; las pruebas automáticas contra GitHub real comparten esa cuota con quien las lanza. Con sesión, las lecturas públicas también llevan el token y cuentan en el límite de 5000/h de la persona. Tras votar, la app relee sin la caché HTTP del navegador (GitHub responde con `max-age=60`). El servicio cachea en memoria y `localStorage` (TTL de 30 s a 24 h según el dato) y, si se agota el límite, reutiliza la caché caducada y muestra un mensaje con la hora de renovación. Iniciar sesión sube el límite a 5000/h.

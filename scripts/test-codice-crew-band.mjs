@@ -214,10 +214,8 @@ async function main() {
             const txt = await bubbleText(page);
             check(`${tag} clic en ${c.name} abre el globo con su frase`, txt === c.says, `«${txt}»`);
             const box = await page.locator(BUBBLE).boundingBox();
-            // Hallazgo (ver PR): el globo no se ajusta con precisión al borde; cuando Codex rueda hasta el extremo
-            // izquierdo, su caja (inclinada -2°) sobresale unos 3 px. Se tolera ese margen cosmético, pero un globo
-            // que se salga de verdad (más de 8 px) sí es un fallo.
-            check(`${tag} el globo de ${c.name} cabe en el ancho de la pantalla (margen de 8 px)`, !!box && box.x >= -8 && box.x + box.width <= vp.width + 8, JSON.stringify(box));
+            // El globo se acota al ancho del contenedor: no puede sobresalir de la pantalla (tolerancia 1 px).
+            check(`${tag} el globo de ${c.name} cabe en el ancho de la pantalla`, !!box && box.x >= -1 && box.x + box.width <= vp.width + 1, JSON.stringify(box));
             await waitNoBubble(page);
           }
         });

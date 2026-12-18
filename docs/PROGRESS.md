@@ -11,6 +11,18 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-17 · Claude Code · chore/cierre-opcionales
+- **Hecho:** tareas opcionales con 3 subagentes: globo de Codex a 390 px (#86), rendimiento móvil de la portada (#87, presupuesto Lighthouse endurecido a 0,65), auditoría de la 003 y guía de rate limit (#85). `.gitlab-ci.yml` eliminado (#83) y staging aislado descartado (#84).
+- **Verificación:** `check.sh --rapido` y `ci.yml` completo en verde en cada rama antes de fusionar.
+- **Pendiente:** promover `develop` → `main` (humano); reglas de rate limit en el dashboard de Vercel; login local con el puerto 5391; feature `001` (requiere aprobar spec y plan).
+- **Problemas:** una de las 5 ejecuciones de Lighthouse en CI salió con 0,53; el presupuesto usa la mediana. Vigilar si el límite de 0,65 da falsos fallos.
+
+## 2026-12-17 · Claude Code · chore/vite-8
+- **Hecho:** PR #80 fusionado en `main` (smoke de producción 6/6). Migración a Vite 8 + plugin-react 6 (#81): `rolldownOptions.output.codeSplitting.groups` en lugar de `manualChunks`, `esbuild` como devDependency (15 scripts lo importan).
+- **Verificación:** `check.sh --rapido` OK; `ci.yml` manual en la rama: rapido, e2e y lighthouse en verde.
+- **Pendiente:** promover `develop` → `main` (humano); login local con el puerto 5391; `.gitlab-ci.yml`; staging.
+- **Problemas:** ninguno. Aviso inofensivo de Vite sobre el import sin extensión de `./api/skills-sh` en la config.
+
 ## 2026-12-17 · Claude Code · `chore/cierre-tareas-agente`
 - **Hecho:** cuatro tareas del agente, en PRs separados con su E2E completo lanzado a mano antes de fusionar (los PR a `develop` ya no lo corren): `lucide-react` 1.x con icono `Github` propio (#74), TypeScript 7 con `--ignoreConfig` (#75), accesibilidad con la línea base de 62 a 0 (#76) y la suite Playwright de la banda 008 con 130 comprobaciones (#77). Dos subagentes en worktrees aislados hicieron la 008 y la accesibilidad; las migraciones las hizo el orquestador. Tras fusionar, TypeScript 7 y `lucide-react` 1.x se verificaron juntos (`npm ci`, build y `--rapido`). Antes: puerto fijo 5391 para el servidor de desarrollo (#72) y tabla de qué prueba corre en cada momento (#71); los PR a `develop` solo ejecutan `rapido`.
 - **Verificación:** E2E completo de cada rama en verde; la suite de accesibilidad pasa con 0 violaciones.
