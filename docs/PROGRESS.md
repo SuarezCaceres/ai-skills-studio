@@ -11,6 +11,13 @@
 - **Problemas:** errores, dudas o decisiones que necesitan al humano
 -->
 
+## 2026-12-18 · Claude Code · chore/cierre-sesion-2026-12-18
+- **Hecho:** promoción #90 fusionada en `main` (smoke de producción 6/6). Antes falló su E2E porque el globo del pie se pintaba un fotograma sin colocar; corregido en #92. Snapshot de skills.sh fusionado (#91).
+- **Verificación:** `ci.yml` completo en verde en #92 y en #90.
+- **Pendiente (humano, para otra sesión):** (1) dos reglas de rate limit en el dashboard de Vercel (guía en `docs/catalog-setup.md`); (2) login local con el puerto 5391 (pasos en `TASKS.md`); (3) revisión visual de producción: portada (el fondo aparece un instante después) y pie en móvil.
+- **Pendiente (con aprobación):** linter, feature `001` (spec y plan), fijar por SHA las acciones de `sync-skills-sh.yml`.
+- **Problemas:** ninguno abierto.
+
 ## 2026-12-17 · Claude Code · chore/cierre-opcionales
 - **Hecho:** tareas opcionales con 3 subagentes: globo de Codex a 390 px (#86), rendimiento móvil de la portada (#87, presupuesto Lighthouse endurecido a 0,65), auditoría de la 003 y guía de rate limit (#85). `.gitlab-ci.yml` eliminado (#83) y staging aislado descartado (#84).
 - **Verificación:** `check.sh --rapido` y `ci.yml` completo en verde en cada rama antes de fusionar.
